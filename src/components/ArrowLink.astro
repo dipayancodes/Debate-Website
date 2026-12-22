@@ -1,0 +1,15 @@
+---
+import Chevron from './Chevron.astro';
+/* {component.text-link} / {component.text-link-on-dark} from DESIGN.md. */
+interface Props { href: string; onDark?: boolean; class?: string }
+const { href, onDark = false, class: className = '' } = Astro.props;
+---
+<a
+  href={href}
+  class={`group inline-flex items-center gap-1.5 text-body transition-opacity hover:opacity-70 ${
+    onDark ? 'text-primary-on-dark' : 'text-primary'
+  } ${className}`}
+>
+  <slot />
+  <Chevron class="translate-y-[0.5px] transition-transform group-hover:translate-x-0.5" />
+</a>

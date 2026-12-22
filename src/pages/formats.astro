@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+import PhaseBars from '../components/PhaseBars.astro';
+import ArrowLink from '../components/ArrowLink.astro';
+import { formats } from '../data/site';
+---
+
+<Base
+  title="Formats"
+  description="The nine debate formats run in the Debate community, with the speech times each one uses."
+>
+  <section class="px-lg pb-xxl pt-section">
+    <div class="mx-auto max-w-[1024px]">
+      <h1 class="max-w-[18ch] text-display-md sm:text-display-lg lg:text-hero-display">
+        Nine formats.
+      </h1>
+      <p class="mt-6 max-w-[56ch] text-lead-airy text-ink-muted-80">
+        Each one answers a different kind of question. These are the speech times we run,
+        kept on a shared clock so every speaker gets the same floor.
+      </p>
+    </div>
+  </section>
+
+  <section class="px-lg pb-section">
+    <div class="mx-auto max-w-[1024px] space-y-4">
+      {formats.map((f, i) => (
+        <article class={`reveal grid gap-xl rounded-lg p-xl sm:p-[40px] lg:grid-cols-[1.15fr_1fr] lg:gap-14 ${i % 2 ? 'bg-canvas-parchment' : 'border border-hairline bg-canvas'}`}>
+          <div>
+            <h2 class="text-display-md">{f.name}</h2>
+            <p class="mt-3 text-lg leading-relaxed text-ink">{f.summary}</p>
+            <p class="mt-4 max-w-[52ch] text-caption text-ink-muted-80">{f.detail}</p>
+            <p class="mt-6 inline-block rounded-pill border border-hairline px-sm py-xxs text-fine-print text-ink-muted-48">
+              {f.speakers}
+            </p>
+          </div>
+          <PhaseBars phases={f.phases} />
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="border-t border-hairline px-lg py-section text-center">
+    <p class="text-tagline">Not sure which to pick?</p>
+    <p class="mx-auto mt-3 max-w-[48ch] text-body text-ink-muted-80">
+      Public Forum and Casual are the usual starting points. Nobody is expected to know
+      a format before trying it.
+    </p>
+    <ArrowLink href="/how-it-works" class="mt-lg">How a round runs</ArrowLink>
+  </section>
+</Base>

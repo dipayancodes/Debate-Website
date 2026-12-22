@@ -1,0 +1,51 @@
+---
+import Logo from './Logo.astro';
+/* {component.global-nav} from DESIGN.md, re-surfaced in white per the brand:
+   44px, hairline bottom rule, crest at full colour. */
+const links = [
+  { href: '/formats', label: 'Formats' },
+  { href: '/how-it-works', label: 'How it works' },
+  { href: '/community', label: 'Community' },
+  { href: '/standards', label: 'Standards' },
+  { href: '/getting-started', label: 'Getting started' },
+];
+const { pathname } = Astro.url;
+---
+
+<header class="sticky top-0 z-50 border-b border-hairline bg-canvas">
+  <nav class="mx-auto flex h-[44px] max-w-[1024px] items-center gap-xl px-lg" aria-label="Primary">
+    <a href="/" class="flex items-center gap-xs text-caption-strong text-brand">
+      <Logo height={26} alt="Debate" />
+      Debate
+    </a>
+
+    <ul class="ml-auto hidden items-center gap-xl md:flex">
+      {links.map((l) => (
+        <li>
+          <a
+            href={l.href}
+            aria-current={pathname.startsWith(l.href) ? 'page' : undefined}
+            class={`text-nav-link transition-colors ${
+              pathname.startsWith(l.href) ? 'text-brand' : 'text-ink-muted-80 hover:text-brand'
+            }`}
+          >
+            {l.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <details class="relative ml-auto md:hidden">
+      <summary class="cursor-pointer list-none text-nav-link text-ink-muted-80 marker:hidden">Menu</summary>
+      <ul class="absolute right-0 top-[26px] w-[210px] rounded-lg border border-hairline bg-canvas p-xs">
+        {links.map((l) => (
+          <li>
+            <a href={l.href} class="block rounded-sm px-sm py-xs text-caption text-ink hover:bg-canvas-parchment">
+              {l.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  </nav>
+</header>

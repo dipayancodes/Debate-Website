@@ -1,0 +1,36 @@
+---
+import type { Phase } from '../data/site';
+interface Props { phases: Phase[] }
+const { phases } = Astro.props;
+
+const longest = Math.max(...phases.map((p) => p.seconds));
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const fill: Record<Phase['side'], string> = {
+  for: 'bg-ink',
+  against: 'bg-ink-muted-48',
+  neutral: 'bg-hairline',
+};
+const total = phases.reduce((n, p) => n + p.seconds, 0);
+---
+
+<div>
+  <ul class="space-y-sm">
+    {phases.map((p) => (
+      <li>
+        <div class="flex items-baseline justify-between gap-lg text-caption">
+          <span class="text-caption-strong text-ink">{p.name}</span>
+          <span class="tabular-nums text-ink-muted-48">{mmss(p.seconds)}</span>
+        </div>
+        <div class="mt-xxs h-[6px] overflow-hidden rounded-pill bg-divider-soft">
+          <div
+            class={`h-full rounded-pill ${fill[p.side]}`}
+            style={`width:${Math.max(8, Math.round((p.seconds / longest) * 100))}%`}
+          />
+        </div>
+      </li>
+    ))}
+  </ul>
+  <p class="mt-lg border-t border-hairline pt-sm text-fine-print leading-[1.6] text-ink-muted-48">
+    {phases.length} {phases.length === 1 ? 'phase' : 'phases'}, {mmss(total)} of speaking time
+  </p>
+</div>

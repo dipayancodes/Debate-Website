@@ -1,0 +1,87 @@
+---
+import Base from '../layouts/Base.astro';
+import ArrowLink from '../components/ArrowLink.astro';
+import { stages } from '../data/site';
+
+const judging = [
+  { title: 'Argument', body: 'Is the claim stated clearly, and does the reasoning actually support it?' },
+  { title: 'Evidence', body: 'Are sources given where they are needed, and do they say what the speaker says they say?' },
+  { title: 'Clash', body: 'Did the speaker answer the case in front of them, or the case they wished for?' },
+  { title: 'Delivery', body: 'Structure and clarity. Confidence on its own earns nothing.' },
+];
+---
+
+<Base
+  title="How it works"
+  description="How a debate runs in the Debate community: motion, sides, timed rounds, a floor vote, adjudication and written feedback."
+>
+  <section class="px-lg pb-xxl pt-section">
+    <div class="mx-auto max-w-[1024px]">
+      <h1 class="max-w-[20ch] text-display-md sm:text-display-lg lg:text-hero-display">
+        From a question to a verdict.
+      </h1>
+      <p class="mt-6 max-w-[56ch] text-lead-airy text-ink-muted-80">
+        A round has the same six parts every time. You can follow one from the audience
+        before you ever speak in one.
+      </p>
+    </div>
+  </section>
+
+  <section class="px-lg pb-section">
+    <ol class="mx-auto max-w-[1024px] space-y-4">
+      {stages.map((s, i) => (
+        <li class="reveal grid gap-6 rounded-lg bg-canvas-parchment p-xl sm:grid-cols-[auto_1fr] sm:p-10">
+          <span class="text-display-lg tabular-nums text-hairline">
+            {String(i + 1).padStart(2, '0')}
+          </span>
+          <div>
+            <h2 class="text-display-md">{s.title}</h2>
+            <p class="mt-3 max-w-[58ch] text-body text-ink-muted-80">{s.body}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="bg-surface-tile-1 px-lg py-section text-on-dark sm:py-32">
+    <div class="mx-auto max-w-[1024px]">
+      <h2 class="reveal max-w-[20ch] text-display-md sm:text-display-lg">
+        Judged on a rubric, not on nerve.
+      </h2>
+      <p class="reveal mt-5 max-w-[56ch] text-lead-airy text-body-muted">
+        Adjudicators score the same four things in every round, and write down why.
+        Losing a round you argued well is worth more than winning one you did not.
+      </p>
+      <ul class="reveal mt-12 grid gap-px overflow-hidden rounded-lg bg-surface-tile-3 sm:grid-cols-2">
+        {judging.map((j) => (
+          <li class="bg-surface-tile-1 p-xl">
+            <p class="text-body-strong">{j.title}</p>
+            <p class="mt-2 text-caption text-body-muted">{j.body}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="px-lg py-section">
+    <div class="mx-auto grid max-w-[1024px] gap-10 lg:grid-cols-2 lg:gap-16">
+      <div class="reveal">
+        <h2 class="text-display-md">Practice before you compete</h2>
+        <p class="mt-4 text-body text-ink-muted-80">
+          Rebuttal drills, solo prompts, and practice partners for people who want reps
+          without a result attached. Rooms are available for one person to rehearse a speech alone.
+        </p>
+      </div>
+      <div class="reveal">
+        <h2 class="text-display-md">Then read it back</h2>
+        <p class="mt-4 text-body text-ink-muted-80">
+          Finished rounds are archived with their ballots, so you can see how an argument
+          landed months later — including the ones you got wrong.
+        </p>
+      </div>
+    </div>
+    <div class="mx-auto mt-12 max-w-[1024px]">
+      <ArrowLink href="/getting-started">Getting started</ArrowLink>
+    </div>
+  </section>
+</Base>

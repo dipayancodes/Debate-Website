@@ -1,0 +1,76 @@
+---
+import Base from '../layouts/Base.astro';
+import ArrowLink from '../components/ArrowLink.astro';
+import { steps } from '../data/site';
+
+const tips = [
+  { title: 'Read before you reply', body: 'Answer what the other person actually said. Most bad threads start with a misread.' },
+  { title: 'Start small', body: 'A one-line opinion or the daily motion is a fairer first step than a formal round.' },
+  { title: 'Practise privately', body: 'Rehearse a speech alone, or run a drill with a partner, before you take a bench.' },
+  { title: 'Ask for feedback', body: 'Posting an argument and asking what is weak about it is the fastest way to improve.' },
+  { title: 'Stay calm', body: 'Disagreement is welcome and expected. Contempt is not, and it is obvious from the outside.' },
+  { title: 'Change your mind in public', body: 'Conceding a point is scored as a strength here, not a loss.' },
+];
+---
+
+<Base
+  title="Getting started"
+  description="Five steps to start taking part in the Debate community, and what to do in your first week."
+>
+  <section class="px-lg pb-xxl pt-section">
+    <div class="mx-auto max-w-[1024px]">
+      <h1 class="max-w-[16ch] text-display-md sm:text-display-lg lg:text-hero-display">
+        Ten minutes to your first argument.
+      </h1>
+      <p class="mt-6 max-w-[56ch] text-lead-airy text-ink-muted-80">
+        Five steps, and the whole community is open to you. None of them involve
+        debating anybody.
+      </p>
+    </div>
+  </section>
+
+  <section class="px-lg pb-section">
+    <ol class="mx-auto max-w-[1024px] divide-y divide-hairline border-y border-hairline">
+      {steps.map((s, i) => (
+        <li class="reveal grid gap-4 py-8 sm:grid-cols-[72px_1fr] sm:gap-10">
+          <span class="text-display-md tabular-nums text-hairline">
+            {String(i + 1).padStart(2, '0')}
+          </span>
+          <div>
+            <h2 class="text-tagline">{s.title}</h2>
+            <p class="mt-2 max-w-[58ch] text-body text-ink-muted-80">{s.body}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="bg-canvas-parchment px-lg py-section">
+    <div class="mx-auto max-w-[1024px]">
+      <h2 class="reveal text-display-md sm:text-display-lg">
+        Six things worth knowing.
+      </h2>
+      <ul class="reveal mt-12 grid gap-px overflow-hidden rounded-lg bg-hairline sm:grid-cols-2 lg:grid-cols-3">
+        {tips.map((t) => (
+          <li class="bg-canvas p-xl">
+            <p class="text-body-strong">{t.title}</p>
+            <p class="mt-2 text-caption text-ink-muted-80">{t.body}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="px-lg py-section text-center sm:py-32">
+    <div class="reveal mx-auto max-w-3xl">
+      <h2 class="text-display-md sm:text-display-lg">
+        Every good debater started badly.
+      </h2>
+      <p class="mx-auto mt-6 max-w-[50ch] text-lead-airy text-ink-muted-80">
+        There is no pressure to speak on your first day, and no rank attached to reading.
+        Pick a subject you already have opinions about and find out whether they hold.
+      </p>
+      <ArrowLink href="/formats" class="mt-lg">See the formats</ArrowLink>
+    </div>
+  </section>
+</Base>

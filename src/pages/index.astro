@@ -1,0 +1,145 @@
+---
+import Base from '../layouts/Base.astro';
+import ArrowLink from '../components/ArrowLink.astro';
+import Button from '../components/Button.astro';
+import Logo from '../components/Logo.astro';
+import { formats, stages, subjects, site } from '../data/site';
+
+const featured = formats.slice(0, 6);
+---
+
+<Base title={site.name}>
+  <!-- Hero -->
+  <section class="px-lg pb-section pt-section text-center">
+    <Logo height={104} class="mx-auto mb-xl" alt="The Debate crest" />
+    <h1 class="mx-auto max-w-[14ch] text-display-md text-ink sm:text-display-lg lg:text-hero-display">
+      Make the better argument.
+    </h1>
+    <p class="mx-auto mt-6 max-w-[46ch] text-lead-airy text-ink-muted-80">
+      A community where ideas are tested in public — on a clock, in front of a floor
+      that votes, by people who would rather be corrected than agreed with.
+    </p>
+    <div class="mt-xl flex flex-wrap items-center justify-center gap-sm">
+      <Button href="/formats">See the formats</Button>
+      <Button href="/getting-started" variant="ghost">Getting started</Button>
+    </div>
+  </section>
+
+  <!-- Statement -->
+  <section class="bg-surface-tile-1 px-lg py-28 text-center text-on-dark sm:py-36">
+    <p class="reveal mx-auto max-w-[22ch] text-display-md sm:text-display-lg lg:text-hero-display">
+      Every argument here meets its best opponent.
+    </p>
+    <p class="reveal mx-auto mt-6 max-w-[52ch] text-lead-airy text-body-muted">
+      Not the easiest version of the other side. The strongest one anybody in the room can build.
+    </p>
+  </section>
+
+  <!-- Formats -->
+  <section class="bg-canvas-parchment px-lg py-section">
+    <div class="mx-auto max-w-[1024px]">
+      <div class="reveal max-w-2xl">
+        <h2 class="text-display-md sm:text-display-lg">
+          Nine formats. One shared clock.
+        </h2>
+        <p class="mt-5 text-lead-airy text-ink-muted-80">
+          Formal rounds run to published speech times, so nobody can talk their way past
+          the end of a speech. Pick the one that suits the question.
+        </p>
+        <ArrowLink href="/formats" class="mt-lg">All nine formats</ArrowLink>
+      </div>
+
+      <ul class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {featured.map((f) => (
+          <li class="reveal rounded-lg border border-hairline bg-canvas p-lg">
+            <p class="text-tagline">{f.name}</p>
+            <p class="mt-2 text-caption text-ink-muted-80">{f.summary}</p>
+            <p class="mt-5 text-fine-print text-ink-muted-48/80">{f.speakers}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="px-lg py-section">
+    <div class="mx-auto max-w-[1024px]">
+      <div class="reveal max-w-2xl">
+        <h2 class="text-display-md sm:text-display-lg">
+          From a question to a verdict.
+        </h2>
+        <p class="mt-5 text-lead-airy text-ink-muted-80">
+          A round is the same shape every time, so you always know what is expected of you next.
+        </p>
+      </div>
+
+      <ol class="reveal mt-12 grid gap-px overflow-hidden rounded-lg bg-hairline sm:grid-cols-2 lg:grid-cols-3">
+        {stages.map((s) => (
+          <li class="bg-canvas p-lg">
+            <p class="text-body-strong">{s.title}</p>
+            <p class="mt-2 text-caption text-ink-muted-80">{s.body}</p>
+          </li>
+        ))}
+      </ol>
+
+      <ArrowLink href="/how-it-works" class="reveal mt-xl">How a round runs</ArrowLink>
+    </div>
+  </section>
+
+  <!-- Community -->
+  <section class="bg-canvas-parchment px-lg py-section">
+    <div class="mx-auto max-w-[1024px]">
+      <div class="reveal grid gap-10 lg:grid-cols-2 lg:gap-16">
+        <div>
+          <h2 class="text-display-md sm:text-display-lg">
+            A large community, in one place.
+          </h2>
+          <p class="mt-5 text-lead-airy text-ink-muted-80">
+            The community lives on a Discord server: a big, active membership spread across
+            subject forums, voice rooms, stages for live rounds, and quieter corners for
+            people who are here to read first.
+          </p>
+          <p class="mt-4 text-lead-airy text-ink-muted-80">
+            A fresh motion is posted every morning and a broader one every week, each with
+            background and the strongest case on both sides.
+          </p>
+          <ArrowLink href="/community" class="mt-lg">Inside the community</ArrowLink>
+        </div>
+        <ul class="flex flex-wrap content-start gap-2">
+          {subjects.map((s) => (
+            <li class="rounded-pill border border-hairline bg-canvas px-md py-xs text-caption text-ink">{s}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Standards -->
+  <section class="px-lg py-section text-center sm:py-32">
+    <div class="reveal mx-auto max-w-3xl">
+      <h2 class="text-display-md sm:text-display-lg">
+        Argue against the idea.<br />Never against the person.
+      </h2>
+      <p class="mx-auto mt-6 max-w-[54ch] text-lead-airy text-ink-muted-80">
+        Hard disagreement is the point, so almost nothing about a subject is off limits.
+        What gets acted on is conduct aimed at a real person — and anything uncertain
+        goes to a human rather than a rule.
+      </p>
+      <ArrowLink href="/standards" class="mt-lg">Read the standards</ArrowLink>
+    </div>
+  </section>
+
+  <!-- Closing -->
+  <section class="bg-surface-tile-1 px-lg py-section text-center text-on-dark sm:py-32">
+    <div class="reveal mx-auto max-w-3xl">
+      <h2 class="text-display-md sm:text-display-lg">
+        Start wherever you like.
+      </h2>
+      <p class="mx-auto mt-6 max-w-[48ch] text-lead-airy text-body-muted">
+        Take a side on the daily motion, reply in a forum thread, or sit in on a live round
+        and say nothing at all. There is no pressure to debate on your first day.
+      </p>
+      <ArrowLink href="/getting-started" onDark class="mt-lg">Getting started</ArrowLink>
+    </div>
+  </section>
+</Base>

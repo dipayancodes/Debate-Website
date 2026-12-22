@@ -1,0 +1,52 @@
+---
+import Logo from './Logo.astro';
+/* {component.footer} from DESIGN.md: parchment surface, relaxed dense-link columns. */
+const year = new Date().getFullYear();
+const columns = [
+  {
+    heading: 'Debating',
+    links: [
+      { href: '/formats', label: 'Formats' },
+      { href: '/how-it-works', label: 'How a round runs' },
+      { href: '/community', label: 'Subjects and rooms' },
+    ],
+  },
+  {
+    heading: 'Taking part',
+    links: [
+      { href: '/getting-started', label: 'Getting started' },
+      { href: '/community', label: 'The community' },
+      { href: '/standards', label: 'Standards' },
+    ],
+  },
+];
+---
+
+<footer class="bg-canvas-parchment text-ink-muted-80">
+  <div class="mx-auto max-w-[1024px] px-lg py-[64px]">
+    <div class="grid gap-xl sm:grid-cols-3">
+      <div>
+        <p class="flex items-center gap-xs text-caption-strong text-brand"><Logo height={22} /> Debate</p>
+        <p class="mt-sm max-w-[32ch] text-fine-print leading-[1.6]">
+          An English-language community for people who would rather be corrected than agreed with.
+        </p>
+      </div>
+      {columns.map((col) => (
+        <div>
+          <p class="text-caption-strong text-ink">{col.heading}</p>
+          <ul class="mt-xs">
+            {col.links.map((l) => (
+              <li>
+                <a href={l.href} class="text-dense-link transition-opacity hover:opacity-60">{l.label}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+
+    <p class="mt-xl border-t border-hairline pt-lg text-fine-print leading-[1.6] text-ink-muted-48">
+      &copy; {year} Debate. All debates take place in English, except in the rooms set aside for other languages.
+    </p>
+  </div>
+</footer>

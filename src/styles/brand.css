@@ -1,0 +1,26 @@
+/* Debate brand layer.
+   Sampled from the community crest: navy #001948, ivory #fef9e3.
+   DESIGN.md keeps its structure, type scale, spacing and component grammar;
+   only the single accent and the surface colours are re-pointed at the brand.
+   Every ramp step below holds the crest navy's hue (219deg) and saturation. */
+@theme {
+  /* The crest, exactly as supplied */
+  --color-brand: #001948;
+  --color-brand-ivory: #fef9e3;
+
+  /* The one interactive colour. 11.3:1 on white; the brand navy itself is too
+     close to body ink to read as a link. */
+  --color-primary: #00328f;
+  --color-primary-focus: #0040b8;
+  --color-primary-on-dark: #669bff; /* 6.2:1 on the navy tile */
+
+  /* Dark tiles carry the brand navy in place of Apple's neutral greys */
+  --color-surface-tile-1: #001948;
+  --color-surface-tile-2: #00205c;
+  --color-surface-tile-3: #00112f;
+
+  /* Alternating light bands take the crest's ivory instead of cool parchment */
+  --color-canvas-parchment: #fdfaee;
+  --color-hairline: #e6e1d4;
+  --color-divider-soft: #f3efe4;
+}

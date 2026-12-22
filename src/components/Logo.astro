@@ -1,0 +1,16 @@
+---
+/* The community crest, used as supplied — full colour, never tinted,
+   faded or blurred. Served at 534x600 and only ever scaled down. */
+interface Props { height?: number; class?: string; alt?: string }
+const { height = 26, class: className = '', alt = '' } = Astro.props;
+const width = Math.round((534 / 600) * height);
+---
+<img
+  src="/crest.png"
+  alt={alt}
+  width={width}
+  height={height}
+  decoding="async"
+  class={className}
+  style={`width:${width}px;height:${height}px`}
+/>
