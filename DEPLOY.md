@@ -49,8 +49,11 @@ If you would rather keep DNS at your registrar, add these records there instead:
 
 | Type | Name | Value |
 | --- | --- | --- |
-| CNAME | `www` | `cname.vercel-dns.com` |
-| A | `@` | `76.76.21.21` |
+| A | `@` | `216.198.79.1` |
+| CNAME | `www` | the `*.vercel-dns-###.com` value Vercel shows for this project |
+
+Take both values from Settings → Domains in the Vercel dashboard rather than copying them
+from here — the CNAME target is unique per project, and the apex IP has changed before.
 
 ### 4. Re-add the email protection records
 
