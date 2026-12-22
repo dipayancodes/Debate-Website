@@ -68,13 +68,14 @@ moved to a new provider, recreate them there — they do not travel with the dom
 
 ### 5. The `.vercel.app` address
 
-Every Vercel project gets a public `<project>.vercel.app` address serving the same site.
-`vercel.json` at the repository root handles it: any request whose host is not
-`www.debatetoday.org` is redirected there with a 308.
+Every Vercel project keeps a public `<project>.vercel.app` address serving the same site.
+On the Hobby plan there is no way to switch it off, and a `vercel.json` redirect is the
+wrong tool for it: Vercel does not apply such a rule to `/`, so the page itself loads
+while every stylesheet and image gets redirected away, leaving an unstyled page.
 
-That rule also catches preview deployments, so branch previews will bounce to production.
-If you ever want working previews, remove the `redirects` block from `vercel.json` and
-rely on the domain redirect in step 3 alone.
+Leave it alone. The canonical tag on every page points at `www.debatetoday.org`, so search
+engines index that address and not the `.vercel.app` one. To block it outright you need
+Deployment Protection, which is a paid feature.
 
 ## After it is live
 
