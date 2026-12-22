@@ -3,78 +3,79 @@
 The site is static. `npm run build` writes plain HTML, CSS and images to `dist/`;
 there is no server or runtime to host.
 
-**Canonical address: `https://www.debatetoday.org`.** It is the only address that
-serves the site. Everything else redirects to it.
+**Canonical address: `https://www.debatetoday.org`.** It is the only address that serves
+the site. Everything else redirects to it.
 
-## Cloudflare Pages
+## Vercel
 
-### 1. Put the domain on Cloudflare
+### 1. Import the repository
 
-At your registrar, change `debatetoday.org`'s nameservers to the two Cloudflare gives
-you when you add the site. DNS has to be on Cloudflare for the apex redirect below.
+vercel.com → Add New → Project → Import `dipayancodes/Debate-Website`.
 
-### 2. Create the project
-
-Workers & Pages → Create → Connect to Git → `dipayancodes/Debate-Website`.
+Vercel detects Astro and fills these in. Check them rather than typing them:
 
 | Setting | Value |
 | --- | --- |
-| Production branch | `main` |
+| Framework preset | Astro |
 | Build command | `npm run build` |
-| Deploy command | `npx wrangler deploy` |
 | Output directory | `dist` |
+| Install command | `npm install` |
+| Production branch | `main` |
 
-The site deploys as a **static-assets-only Worker**. `wrangler.jsonc` at the repository
-root tells Wrangler what to upload:
+Deploy. The first build takes a minute or two and gives you a `.vercel.app` address to
+check the site on.
 
-```jsonc
-{
-  "name": "debate-website",
-  "compatibility_date": "2026-12-17",
-  "assets": { "directory": "./dist" }
-}
-```
+### 2. Set the Node version
 
-There is no `main` key, because there is no server code — Cloudflare serves `dist/`
-directly. Without this file, `wrangler deploy` fails with "Missing entry-point to Worker
-script or to assets directory" and tries to add the `@astrojs/cloudflare` adapter, which
-this site does not need.
+Settings → General → Node.js Version → **22.x**. Astro 7 needs 22.23.4 or newer.
+Vercel does not read `.nvmrc` for this; the project setting is what counts.
 
-The Node version is pinned in `.nvmrc` (22.23.5), which Cloudflare reads. Astro 7
-needs 22.23.4 or newer, so if a build ever fails on an old Node, add an environment
-variable `NODE_VERSION` = `22.23.5` as well.
+### 3. Point the domain at Vercel
 
-### 3. Attach the domain
+The simplest route is to let Vercel run DNS for the domain.
 
-The Worker → Settings → **Domains & Routes** → Add → Custom domain →
-**`www.debatetoday.org`** only. Do not add the bare domain here; it is handled by a
-redirect instead, so that only one address ever serves the site.
-
-### 4. Redirect the bare domain to www
-
-DNS → add a proxied placeholder record so Cloudflare can answer for the apex:
+At your registrar, set the nameservers to:
 
 ```
-Type AAAA   Name @   Content 100::   Proxy: Proxied (orange cloud)
+ns1.vercel-dns.com
+ns2.vercel-dns.com
 ```
 
-Rules → Redirect Rules → Create:
+Then in Vercel: Settings → Domains → add **`www.debatetoday.org`**, and add
+**`debatetoday.org`** with the option **Redirect to www.debatetoday.org (307/308)**.
+Vercel creates every DNS record itself.
 
-- If: hostname equals `debatetoday.org`
-- Then: dynamic redirect to `concat("https://www.debatetoday.org", http.request.uri.path)`
-- Status 301, preserve query string
+If you would rather keep DNS at your registrar, add these records there instead:
 
-### 5. Close the `workers.dev` address
+| Type | Name | Value |
+| --- | --- | --- |
+| CNAME | `www` | `cname.vercel-dns.com` |
+| A | `@` | `76.76.21.21` |
 
-Every Worker gets a free `<name>.<subdomain>.workers.dev` address that serves the same
-site. To keep `www` the only way in, turn it off: the Worker → Settings →
-Domains & Routes → the `workers.dev` entry → disable.
+### 4. Re-add the email protection records
 
-Preview URLs for other branches can be turned off in the same section.
+These three records stop anyone sending email that claims to be from this domain. If DNS
+moved to a new provider, recreate them there — they do not travel with the domain.
+
+| Type | Name | Value |
+| --- | --- | --- |
+| MX | `@` | `.` (priority 0) — a null MX: this domain receives no mail |
+| TXT | `@` | `v=spf1 -all` — nothing may send as this domain |
+| TXT | `_dmarc` | `v=DMARC1; p=reject` — reject anything that tries |
+
+### 5. The `.vercel.app` address
+
+Every Vercel project gets a public `<project>.vercel.app` address serving the same site.
+`vercel.json` at the repository root handles it: any request whose host is not
+`www.debatetoday.org` is redirected there with a 308.
+
+That rule also catches preview deployments, so branch previews will bounce to production.
+If you ever want working previews, remove the `redirects` block from `vercel.json` and
+rely on the domain redirect in step 3 alone.
 
 ## After it is live
 
 Pushes to `main` redeploy automatically.
 
-Check: `https://debatetoday.org` returns 301 to `https://www.debatetoday.org`, and the
-`workers.dev` address no longer serves the site.
+Check: `https://debatetoday.org` and the `.vercel.app` address both end up on
+`https://www.debatetoday.org`, with the path preserved.

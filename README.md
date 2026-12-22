@@ -51,9 +51,9 @@ that substitution is documented at the end of `DESIGN.md` too.
 
 ## Deploying
 
-Hosted on Cloudflare Pages from `main`. The canonical address is
+Hosted on Vercel from `main`. The canonical address is
 `https://www.debatetoday.org`; the bare domain redirects to it. Full setup, including the
-apex redirect and the Node version, is in `DEPLOY.md`.
+domain setup and the Node version, is in `DEPLOY.md`.
 
 `npm run build` produces a plain static `dist/` folder — it can be hosted anywhere that
 serves static files.

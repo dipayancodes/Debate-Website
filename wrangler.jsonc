@@ -1,9 +1,0 @@
-{
-  // Static-assets-only Worker: no server code, just the built site.
-  // `npm run build` writes dist/, and `wrangler deploy` uploads it.
-  "name": "debate-website",
-  "compatibility_date": "2026-12-17",
-  "assets": {
-    "directory": "./dist"
-  }
-}

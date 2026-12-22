@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "missing": [{ "type": "host", "value": "www.debatetoday.org" }],
+      "destination": "https://www.debatetoday.org/:path*",
+      "permanent": true
+    }
+  ]
+}
