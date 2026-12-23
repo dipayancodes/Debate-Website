@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import DiscordInvite from '../components/DiscordInvite.astro';
 import ArrowLink from '../components/ArrowLink.astro';
 import { allowed, actedOn } from '../data/site';
 
@@ -93,4 +94,5 @@ const principles = [
       <ArrowLink href="/getting-started" class="reveal mt-xl">Getting started</ArrowLink>
     </div>
   </section>
+  <DiscordInvite tone="parchment" />
 </Base>

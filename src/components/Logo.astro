@@ -1,16 +1,14 @@
 ---
-/* The community crest, used as supplied — full colour, never tinted,
-   faded or blurred. Served at 534x600 and only ever scaled down. */
+/* The community crest. Two lockups ship: the standard one for light surfaces
+   and the reversed one for dark, where the navy quarters would otherwise
+   disappear into the page. CSS picks between them, so the right lockup is
+   painted on the first frame. Never tint, fade or blur either. */
 interface Props { height?: number; class?: string; alt?: string }
 const { height = 26, class: className = '', alt = '' } = Astro.props;
 const width = Math.round((534 / 600) * height);
+const style = `width:${width}px;height:${height}px`;
 ---
-<img
-  src="/crest.png"
-  alt={alt}
-  width={width}
-  height={height}
-  decoding="async"
-  class={className}
-  style={`width:${width}px;height:${height}px`}
-/>
+<span class={`inline-flex shrink-0 ${className}`} style={style}>
+  <img class="crest-standard" src="/crest.png" alt={alt} width={width} height={height} decoding="async" style={style} />
+  <img class="crest-reversed" src="/crest-reversed.png" alt={alt} width={width} height={height} decoding="async" style={style} />
+</span>

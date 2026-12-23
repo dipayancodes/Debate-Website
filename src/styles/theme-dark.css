@@ -1,0 +1,48 @@
+/* Dark theme.
+   Nothing here is a new colour name: every value re-points a token that
+   DESIGN.md and brand.css already define, so the whole site flips from one
+   place and no page needs dark-specific markup.
+
+   Surfaces get darker as they recede, the reverse of the light theme, so a
+   card still reads as sitting on top of the band behind it. */
+:root.dark {
+  /* Page surfaces */
+  --color-canvas: #121823;
+  --color-canvas-parchment: #070a0f;
+  --color-surface-pearl: #1b2331;
+
+  /* Navy sections keep their navy, lifted enough to separate from the page */
+  --color-surface-tile-1: #15264f;
+  --color-surface-tile-2: #1a2d5c;
+  --color-surface-tile-3: #0e1b3b;
+  --color-surface-black: #070a0f;
+
+  /* Text */
+  --color-ink: #f0f2f5;
+  --color-ink-muted-80: #c2c8d2;
+  --color-ink-muted-48: #8d95a3;
+  --color-body-muted: #c6cedd;
+
+  /* Lines */
+  --color-hairline: #2b3444;
+  --color-divider-soft: #202838;
+
+  /* The accent lifts on a dark page; the crest navy would vanish */
+  --color-primary: #7aa7ff;
+  --color-primary-focus: #96bbff;
+  --color-primary-on-dark: #96bbff;
+  --color-brand: #8aa9ff;
+
+  color-scheme: dark;
+}
+
+:root {
+  color-scheme: light;
+}
+
+/* The crest ships in two lockups; each theme shows one. Handled in CSS rather
+   than script so the right one is painted on the first frame. */
+:root:not(.dark) .crest-reversed,
+:root.dark .crest-standard {
+  display: none;
+}

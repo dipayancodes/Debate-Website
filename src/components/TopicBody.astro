@@ -1,0 +1,59 @@
+---
+import type { Topic } from '../data/topics';
+import { formatDate } from '../data/topics';
+
+interface Props { topic: Topic; heading?: 'h1' | 'h2' }
+const { topic, heading = 'h1' } = Astro.props;
+const Heading = heading;
+---
+
+<article>
+  <p class="flex flex-wrap items-center gap-sm text-fine-print leading-[1.6] text-ink-muted-48">
+    <span class="rounded-pill border border-hairline px-sm py-xxs">{topic.subject}</span>
+    <time datetime={topic.date}>{formatDate(topic.date)}</time>
+  </p>
+
+  <Heading class="mt-lg max-w-[22ch] text-display-md sm:text-display-lg">{topic.motion}</Heading>
+
+  <p class="mt-lg max-w-[62ch] text-body text-ink-muted-80">{topic.background}</p>
+
+  <div class="mt-xxl grid gap-lg lg:grid-cols-2">
+    <section class="rounded-lg border border-hairline p-xl">
+      <h3 class="text-tagline text-ink">The case for</h3>
+      <ul class="mt-lg space-y-lg">
+        {topic.forCase.map((point) => (
+          <li class="flex gap-sm text-caption text-ink-muted-80">
+            <span aria-hidden="true" class="mt-[7px] h-[5px] w-[5px] shrink-0 rounded-full bg-primary"></span>
+            <span>{point}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="rounded-lg bg-canvas-parchment p-xl">
+      <h3 class="text-tagline text-ink">The case against</h3>
+      <ul class="mt-lg space-y-lg">
+        {topic.againstCase.map((point) => (
+          <li class="flex gap-sm text-caption text-ink-muted-80">
+            <span aria-hidden="true" class="mt-[7px] h-[5px] w-[5px] shrink-0 rounded-full bg-ink-muted-48"></span>
+            <span>{point}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+
+  {topic.terms && topic.terms.length > 0 && (
+    <section class="mt-xxl">
+      <h3 class="text-tagline text-ink">Worth knowing</h3>
+      <dl class="mt-lg divide-y divide-hairline border-y border-hairline">
+        {topic.terms.map((t) => (
+          <div class="grid gap-xxs py-lg sm:grid-cols-[220px_1fr] sm:gap-xl">
+            <dt class="text-body-strong text-ink">{t.term}</dt>
+            <dd class="max-w-[58ch] text-caption text-ink-muted-80">{t.meaning}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )}
+</article>

@@ -1,14 +1,16 @@
 ---
 import Logo from './Logo.astro';
+import { discord } from '../data/site';
 /* {component.footer} from DESIGN.md: parchment surface, relaxed dense-link columns. */
 const year = new Date().getFullYear();
 const columns = [
   {
-    heading: 'Debating',
+    heading: 'Every day',
     links: [
+      { href: '/topic', label: 'Topic of the day' },
+      { href: '/timer', label: 'Debate timer' },
       { href: '/formats', label: 'Formats' },
       { href: '/how-it-works', label: 'How a round runs' },
-      { href: '/community', label: 'Subjects and rooms' },
     ],
   },
   {
@@ -17,6 +19,7 @@ const columns = [
       { href: '/getting-started', label: 'Getting started' },
       { href: '/community', label: 'The community' },
       { href: '/standards', label: 'Standards' },
+      { href: discord.inviteUrl, label: 'Discord community' },
     ],
   },
 ];

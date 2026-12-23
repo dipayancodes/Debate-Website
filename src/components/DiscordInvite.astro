@@ -1,0 +1,46 @@
+---
+import { discord } from '../data/site';
+
+/* The standing invitation. It appears near the end of every page: present
+   everywhere, pushy nowhere. The reason to join is the thing itself —
+   real debates against real people — not an exhortation to join. */
+interface Props {
+  tone?: 'light' | 'parchment' | 'navy';
+  class?: string;
+}
+const { tone = 'parchment', class: className = '' } = Astro.props;
+
+const surface = {
+  light: 'bg-canvas',
+  parchment: 'bg-canvas-parchment',
+  navy: 'bg-surface-tile-1',
+}[tone];
+
+const onNavy = tone === 'navy';
+---
+
+<section class={`px-lg py-section ${surface} ${className}`}>
+  <div class="mx-auto max-w-[1024px] text-center">
+    <h2 class={`text-display-md ${onNavy ? 'text-on-dark' : 'text-ink'}`}>
+      The debating happens on Discord.
+    </h2>
+    <p class={`mx-auto mt-lg max-w-[54ch] text-lead-airy ${onNavy ? 'text-body-muted' : 'text-ink-muted-80'}`}>
+      This site is the reference. The community is where rounds actually run — live, every
+      day, against people across the world who will take the other side seriously.
+    </p>
+    <a
+      href={discord.inviteUrl}
+      class={`mt-xl inline-flex items-center justify-center gap-xs rounded-pill px-[22px] py-[11px] text-body transition-transform active:scale-95 ${
+        onNavy ? 'bg-canvas text-ink' : 'bg-primary text-on-primary'
+      }`}
+    >
+      <svg width="18" height="14" viewBox="0 0 20 15" fill="currentColor" aria-hidden="true">
+        <path d="M16.9 1.3A16.3 16.3 0 0 0 12.9 0l-.2.4a15 15 0 0 1 3.6 1.2 12.6 12.6 0 0 0-10.6 0A15 15 0 0 1 9.3.4L9.1 0a16.3 16.3 0 0 0-4 1.3C2.5 5.2 1.8 9 2.1 12.7a16.4 16.4 0 0 0 5 2.3l.6-1a10.7 10.7 0 0 1-1.7-.8l.4-.3a11.7 11.7 0 0 0 9.9 0l.4.3a10.7 10.7 0 0 1-1.7.8l.6 1a16.4 16.4 0 0 0 5-2.3c.4-4.3-.7-8.1-3.7-11.4ZM7.4 10.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm5.2 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z" />
+      </svg>
+      Join the Discord community
+    </a>
+    <p class={`mt-sm text-fine-print leading-[1.6] ${onNavy ? 'text-body-muted' : 'text-ink-muted-48'}`}>
+      Free, and you can read for as long as you like before saying anything.
+    </p>
+  </div>
+</section>

@@ -35,6 +35,18 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap"
       rel="stylesheet"
     />
+    <script is:inline>
+      (function () {
+        try {
+          var stored = localStorage.getItem('theme');
+          var dark = stored ? stored === 'dark'
+            : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {
+          /* Private browsing can refuse storage; the light theme is a fine default. */
+        }
+      })();
+    </script>
   </head>
   <body>
     <a
@@ -49,6 +61,33 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <Footer />
 
     <script>
+      // Theme switching. The class is already set; this keeps it in step.
+      const root = document.documentElement;
+      const toggle = document.getElementById('theme-toggle');
+      const syncToggle = () => {
+        if (toggle) toggle.setAttribute('aria-pressed', String(root.classList.contains('dark')));
+      };
+      syncToggle();
+      toggle?.addEventListener('click', () => {
+        const dark = root.classList.toggle('dark');
+        try {
+          localStorage.setItem('theme', dark ? 'dark' : 'light');
+        } catch (e) {
+          /* Not fatal: the theme still applies for this page view. */
+        }
+        syncToggle();
+      });
+      // Follow the system only while the visitor has made no choice of their own.
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
+        let stored = null;
+        try {
+          stored = localStorage.getItem('theme');
+        } catch (e) { /* ignore */ }
+        if (stored) return;
+        root.classList.toggle('dark', event.matches);
+        syncToggle();
+      });
+
       const items = document.querySelectorAll('.reveal');
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
         const io = new IntersectionObserver(

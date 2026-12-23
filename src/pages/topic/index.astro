@@ -1,0 +1,55 @@
+---
+import Base from '../../layouts/Base.astro';
+import TopicBody from '../../components/TopicBody.astro';
+import DiscordInvite from '../../components/DiscordInvite.astro';
+import ArrowLink from '../../components/ArrowLink.astro';
+import { todaysTopic, archive, formatDate } from '../../data/topics';
+---
+
+<Base
+  title="Topic of the day"
+  description={
+    todaysTopic
+      ? `Today's debate motion: ${todaysTopic.motion} Background, the strongest case on both sides, and the terms worth knowing.`
+      : 'A new debate motion every day, with background and the strongest case on both sides.'
+  }
+>
+  <section class="px-lg pb-xxl pt-section">
+    <div class="mx-auto max-w-[1024px]">
+      <p class="text-caption text-ink-muted-48">Topic of the day</p>
+      {todaysTopic ? (
+        <div class="mt-lg"><TopicBody topic={todaysTopic} heading="h1" /></div>
+      ) : (
+        <h1 class="mt-lg text-display-md">No motion posted yet.</h1>
+      )}
+    </div>
+  </section>
+
+  <DiscordInvite tone="navy" />
+
+  {archive.length > 0 && (
+    <section class="px-lg py-section">
+      <div class="mx-auto max-w-[1024px]">
+        <h2 class="text-display-md">Earlier motions</h2>
+        <p class="mt-lg max-w-[54ch] text-lead-airy text-ink-muted-80">
+          Every motion stays up, with its background and both cases intact.
+        </p>
+        <ul class="mt-xxl divide-y divide-hairline border-y border-hairline">
+          {archive.map((t) => (
+            <li>
+              <a href={`/topic/${t.slug}`} class="group grid gap-xxs py-lg sm:grid-cols-[180px_1fr] sm:gap-xl">
+                <span class="text-fine-print leading-[1.6] text-ink-muted-48">
+                  {formatDate(t.date)} · {t.subject}
+                </span>
+                <span class="max-w-[62ch] text-body text-ink transition-colors group-hover:text-primary">
+                  {t.motion}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <ArrowLink href="/formats" class="mt-xl">Pick a format and run it</ArrowLink>
+      </div>
+    </section>
+  )}
+</Base>

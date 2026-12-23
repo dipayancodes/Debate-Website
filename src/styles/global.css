@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./design-tokens.css";
 @import "./brand.css";
+@import "./theme-dark.css";
 
 /* Tokens come from DESIGN.md (Apple). Use the token utilities — bg-canvas-parchment,
    text-display-lg, rounded-lg, py-section — rather than raw hex, px or font values. */
@@ -39,6 +40,16 @@
       animation-duration: 0.001ms !important;
       transition-duration: 0.001ms !important;
     }
+  }
+}
+
+/* Lead paragraphs are set for a wide column. On a phone they eat the screen
+   before any content shows, so they step down a size. Unlayered, so it wins
+   over the utility without needing !important. */
+@media (max-width: 640px) {
+  .text-lead-airy {
+    font-size: 19px;
+    line-height: 1.52;
   }
 }
 

@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import DiscordInvite from '../components/DiscordInvite.astro';
 import ArrowLink from '../components/ArrowLink.astro';
 import Button from '../components/Button.astro';
 import Logo from '../components/Logo.astro';
@@ -20,8 +21,8 @@ const featured = formats.slice(0, 6);
       that votes, by people who would rather be corrected than agreed with.
     </p>
     <div class="mt-xl flex flex-wrap items-center justify-center gap-sm">
-      <Button href="/formats">See the formats</Button>
-      <Button href="/getting-started" variant="ghost">Getting started</Button>
+      <Button href="/topic">Today's motion</Button>
+      <Button href="/timer" variant="ghost">Open the timer</Button>
     </div>
   </section>
 
@@ -33,6 +34,33 @@ const featured = formats.slice(0, 6);
     <p class="reveal mx-auto mt-6 max-w-[52ch] text-lead-airy text-body-muted">
       Not the easiest version of the other side. The strongest one anybody in the room can build.
     </p>
+  </section>
+
+  <!-- Use it now -->
+  <section class="px-lg py-section">
+    <div class="mx-auto max-w-[1024px]">
+      <h2 class="reveal max-w-[20ch] text-display-md sm:text-display-lg">Something to argue about, and a clock to argue against.</h2>
+      <div class="reveal mt-xxl grid gap-lg lg:grid-cols-2">
+        <a href="/topic" class="group rounded-lg border border-hairline p-xl transition-colors hover:border-primary sm:p-[40px]">
+          <p class="text-caption text-ink-muted-48">Every morning</p>
+          <h3 class="mt-xs text-tagline text-ink">Topic of the day</h3>
+          <p class="mt-sm max-w-[42ch] text-caption text-ink-muted-80">
+            A fresh motion with background, the strongest case either way, and the terms worth
+            knowing before you open your mouth.
+          </p>
+          <span class="mt-lg inline-block text-caption text-primary">Read today's motion</span>
+        </a>
+        <a href="/timer" class="group rounded-lg border border-hairline p-xl transition-colors hover:border-primary sm:p-[40px]">
+          <p class="text-caption text-ink-muted-48">Nine formats</p>
+          <h3 class="mt-xs text-tagline text-ink">Debate timer</h3>
+          <p class="mt-sm max-w-[42ch] text-caption text-ink-muted-80">
+            Real speech times, phase by phase, counting on past the bell when a speaker runs
+            over. Nothing to install.
+          </p>
+          <span class="mt-lg inline-block text-caption text-primary">Start a round</span>
+        </a>
+      </div>
+    </div>
   </section>
 
   <!-- Formats -->
@@ -129,17 +157,5 @@ const featured = formats.slice(0, 6);
     </div>
   </section>
 
-  <!-- Closing -->
-  <section class="bg-surface-tile-1 px-lg py-section text-center text-on-dark sm:py-32">
-    <div class="reveal mx-auto max-w-3xl">
-      <h2 class="text-display-md sm:text-display-lg">
-        Start wherever you like.
-      </h2>
-      <p class="mx-auto mt-6 max-w-[48ch] text-lead-airy text-body-muted">
-        Take a side on the daily motion, reply in a forum thread, or sit in on a live round
-        and say nothing at all. There is no pressure to debate on your first day.
-      </p>
-      <ArrowLink href="/getting-started" onDark class="mt-lg">Getting started</ArrowLink>
-    </div>
-  </section>
+  <DiscordInvite tone="navy" />
 </Base>

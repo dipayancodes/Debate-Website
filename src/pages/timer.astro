@@ -1,0 +1,328 @@
+---
+import Base from '../layouts/Base.astro';
+import DiscordInvite from '../components/DiscordInvite.astro';
+import ArrowLink from '../components/ArrowLink.astro';
+import { formats } from '../data/site';
+
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const initial = formats[0];
+const timerData = formats.map((f) => ({
+  name: f.name,
+  speakers: f.speakers,
+  phases: f.phases.map((p) => ({ name: p.name, seconds: p.seconds, side: p.side })),
+}));
+---
+
+<Base
+  title="Debate timer"
+  description="A free online speech timer for nine debate formats — Oxford, Lincoln-Douglas, Parliamentary, Public Forum, Policy, Karl Popper, Switch-Side, Speed and Casual. Every phase on a shared clock, with overtime."
+>
+  <section class="px-lg pb-xxl pt-section">
+    <div class="mx-auto max-w-[1024px]">
+      <h1 class="max-w-[16ch] text-display-md sm:text-display-lg">Debate timer</h1>
+      <p class="mt-lg max-w-[58ch] text-lead-airy text-ink-muted-80">
+        Pick a format and the clock runs its phases in order, with the real speech times.
+        Nothing to install, and it keeps counting once a speaker runs over.
+      </p>
+    </div>
+  </section>
+
+  <section class="px-lg pb-section">
+    <div class="mx-auto grid max-w-[1024px] gap-xl lg:grid-cols-[260px_1fr] lg:gap-xxl">
+      <!-- Format picker. Rendered as real links in the markup so the list is readable
+           without script, then taken over by the timer. -->
+      <div>
+        <h2 class="text-caption-strong text-ink">Format</h2>
+        <div class="mt-lg flex flex-wrap gap-xs lg:flex-col" role="tablist" aria-label="Debate formats" id="timer-formats">
+          {formats.map((f, i) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={i === 0 ? 'true' : 'false'}
+              data-format={f.name}
+              class="rounded-pill border border-hairline px-md py-xs text-caption text-ink-muted-80 transition-colors lg:text-left aria-selected:border-primary aria-selected:text-ink"
+            >
+              {f.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <!-- Clock -->
+        <div class="rounded-lg border border-hairline p-xl text-center sm:p-[40px]" id="timer-panel">
+          <p class="text-caption text-ink-muted-48" id="timer-format-name">{initial.name}</p>
+          <p class="mt-xs text-tagline text-ink" id="timer-phase-name">{initial.phases[0].name}</p>
+
+          <p
+            class="mt-lg font-hero-display text-[clamp(3.5rem,16vw,7rem)] font-semibold leading-[1] tabular-nums tracking-[-0.02em] text-ink"
+            id="timer-clock"
+            role="timer"
+            aria-live="off"
+          >
+            {mmss(initial.phases[0].seconds)}
+          </p>
+
+          <div class="mt-lg h-[6px] overflow-hidden rounded-pill bg-divider-soft">
+            <div class="h-full w-full rounded-pill bg-primary transition-[width] duration-200" id="timer-progress"></div>
+          </div>
+
+          <div class="mt-xl flex flex-wrap items-center justify-center gap-sm">
+            <button
+              type="button"
+              id="timer-start"
+              class="min-w-[132px] rounded-pill bg-primary px-[22px] py-[11px] text-body text-on-primary transition-transform active:scale-95"
+            >
+              Start
+            </button>
+            <button
+              type="button"
+              id="timer-next"
+              class="rounded-pill border border-primary px-[22px] py-[11px] text-body text-primary transition-transform active:scale-95"
+            >
+              Next phase
+            </button>
+            <button
+              type="button"
+              id="timer-reset"
+              class="rounded-pill px-md py-[11px] text-body text-ink-muted-80 transition-colors hover:text-ink"
+            >
+              Reset
+            </button>
+          </div>
+
+          <p class="mt-lg text-fine-print leading-[1.6] text-ink-muted-48">
+            Space starts and pauses · N advances · R resets
+          </p>
+        </div>
+
+        <!-- Phase list -->
+        <ol class="mt-xl divide-y divide-hairline border-y border-hairline" id="timer-phases">
+          {initial.phases.map((p, i) => (
+            <li class="flex items-baseline justify-between gap-lg py-sm" data-phase={i}>
+              <span class="text-caption text-ink-muted-80">{p.name}</span>
+              <span class="tabular-nums text-caption text-ink-muted-48">{mmss(p.seconds)}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- Readable content, so the page is worth something to someone who arrives from search -->
+  <section class="bg-canvas-parchment px-lg py-section">
+    <div class="mx-auto max-w-[1024px]">
+      <h2 class="text-display-md">Every format, with its real timings</h2>
+      <p class="mt-lg max-w-[58ch] text-lead-airy text-ink-muted-80">
+        These are the speech times we run. A format is a contract about who speaks, for how
+        long, and in what order — the clock is what makes it fair.
+      </p>
+      <div class="mt-xxl grid gap-px overflow-hidden rounded-lg bg-hairline sm:grid-cols-2 lg:grid-cols-3">
+        {formats.map((f) => (
+          <div class="bg-canvas p-xl">
+            <h3 class="text-body-strong text-ink">{f.name}</h3>
+            <p class="mt-xxs text-fine-print leading-[1.6] text-ink-muted-48">{f.speakers}</p>
+            <ul class="mt-sm space-y-xxs">
+              {f.phases.map((p) => (
+                <li class="flex justify-between gap-sm text-fine-print leading-[1.8] text-ink-muted-80">
+                  <span>{p.name}</span>
+                  <span class="tabular-nums">{mmss(p.seconds)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <ArrowLink href="/formats" class="mt-xl">What each format is for</ArrowLink>
+    </div>
+  </section>
+
+  <DiscordInvite tone="light" />
+
+  <script type="application/json" id="timer-data" set:html={JSON.stringify(timerData)}></script>
+
+  <script>
+    type Phase = { name: string; seconds: number; side: string };
+    type Fmt = { name: string; speakers: string; phases: Phase[] };
+
+    const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
+    const dataNode = el<HTMLScriptElement>('timer-data');
+    if (dataNode) {
+      const FORMATS: Fmt[] = JSON.parse(dataNode.textContent || '[]');
+
+      const clock = el<HTMLParagraphElement>('timer-clock')!;
+      const phaseName = el<HTMLParagraphElement>('timer-phase-name')!;
+      const formatName = el<HTMLParagraphElement>('timer-format-name')!;
+      const progress = el<HTMLDivElement>('timer-progress')!;
+      const startBtn = el<HTMLButtonElement>('timer-start')!;
+      const nextBtn = el<HTMLButtonElement>('timer-next')!;
+      const resetBtn = el<HTMLButtonElement>('timer-reset')!;
+      const phaseList = el<HTMLOListElement>('timer-phases')!;
+      const formatBar = el<HTMLDivElement>('timer-formats')!;
+
+      let current: Fmt = FORMATS[0];
+      let phaseIndex = 0;
+      let running = false;
+      let deadline = 0; // epoch ms when the phase ends
+      let paused = current.phases[0].seconds * 1000; // ms left while paused
+      let ticker: number | undefined;
+
+      const mmss = (ms: number) => {
+        const over = ms < 0;
+        const total = Math.floor(Math.abs(ms) / 1000);
+        const text = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+        return over ? `+${text}` : text;
+      };
+
+      const remaining = () => (running ? deadline - Date.now() : paused);
+
+      // A short tone when a phase runs out. Created on demand so nothing is
+      // constructed before the visitor has interacted with the page.
+      let audio: AudioContext | null = null;
+      const beep = () => {
+        try {
+          audio = audio || new (window.AudioContext || (window as any).webkitAudioContext)();
+          const osc = audio.createOscillator();
+          const gain = audio.createGain();
+          osc.frequency.value = 660;
+          gain.gain.setValueAtTime(0.0001, audio.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.25, audio.currentTime + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.5);
+          osc.connect(gain).connect(audio.destination);
+          osc.start();
+          osc.stop(audio.currentTime + 0.5);
+        } catch (e) {
+          /* Sound is a courtesy; the clock is the point. */
+        }
+      };
+
+      let beeped = false;
+
+      const paint = () => {
+        const ms = remaining();
+        const total = current.phases[phaseIndex].seconds * 1000;
+        clock.textContent = mmss(ms);
+
+        const over = ms < 0;
+        clock.classList.toggle('text-ink', !over);
+        clock.classList.toggle('text-primary', over);
+        progress.classList.toggle('bg-primary', !over);
+        progress.classList.toggle('bg-ink-muted-48', over);
+        progress.style.width = `${Math.max(0, Math.min(100, (ms / total) * 100))}%`;
+
+        if (over && !beeped) {
+          beeped = true;
+          beep();
+        }
+      };
+
+      const renderPhases = () => {
+        phaseList.innerHTML = current.phases
+          .map((p, i) => {
+            const done = i < phaseIndex;
+            const now = i === phaseIndex;
+            const tone = now ? 'text-ink' : done ? 'text-ink-muted-48 line-through' : 'text-ink-muted-80';
+            return `<li class="flex items-baseline justify-between gap-lg py-sm" data-phase="${i}">
+              <span class="text-caption ${tone}">${p.name}</span>
+              <span class="tabular-nums text-caption text-ink-muted-48">${Math.floor(p.seconds / 60)}:${String(
+                p.seconds % 60,
+              ).padStart(2, '0')}</span>
+            </li>`;
+          })
+          .join('');
+      };
+
+      const stopTicking = () => {
+        if (ticker) window.clearInterval(ticker);
+        ticker = undefined;
+      };
+
+      const loadPhase = (index: number) => {
+        phaseIndex = Math.max(0, Math.min(current.phases.length - 1, index));
+        paused = current.phases[phaseIndex].seconds * 1000;
+        beeped = false;
+        phaseName.textContent = current.phases[phaseIndex].name;
+        renderPhases();
+        paint();
+      };
+
+      const setRunning = (shouldRun: boolean) => {
+        if (shouldRun) {
+          // Anchor to a deadline rather than counting ticks, so the clock stays
+          // true even if the tab is throttled in the background.
+          deadline = Date.now() + paused;
+          running = true;
+          stopTicking();
+          ticker = window.setInterval(paint, 200);
+        } else {
+          // Bank the time left BEFORE clearing the flag: remaining() reads
+          // the deadline only while running.
+          if (running) paused = deadline - Date.now();
+          running = false;
+          stopTicking();
+        }
+        const full = current.phases[phaseIndex].seconds * 1000;
+        startBtn.textContent = running ? 'Pause' : paused >= full ? 'Start' : 'Resume';
+        paint();
+      };
+
+      const selectFormat = (name: string) => {
+        const found = FORMATS.find((f) => f.name === name);
+        if (!found) return;
+        current = found;
+        formatName.textContent = found.name;
+        setRunning(false);
+        loadPhase(0);
+        startBtn.textContent = 'Start';
+        Array.from(formatBar.querySelectorAll<HTMLButtonElement>('button')).forEach((b) =>
+          b.setAttribute('aria-selected', String(b.dataset.format === name)),
+        );
+        try {
+          localStorage.setItem('timer-format', name);
+        } catch (e) { /* ignore */ }
+      };
+
+      startBtn.addEventListener('click', () => setRunning(!running));
+      nextBtn.addEventListener('click', () => {
+        const wasRunning = running;
+        setRunning(false);
+        if (phaseIndex < current.phases.length - 1) {
+          loadPhase(phaseIndex + 1);
+          if (wasRunning) setRunning(true);
+        } else {
+          loadPhase(phaseIndex);
+        }
+        startBtn.textContent = running ? 'Pause' : 'Start';
+      });
+      resetBtn.addEventListener('click', () => {
+        setRunning(false);
+        loadPhase(0);
+        startBtn.textContent = 'Start';
+      });
+
+      formatBar.addEventListener('click', (event) => {
+        const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-format]');
+        if (button?.dataset.format) selectFormat(button.dataset.format);
+      });
+
+      document.addEventListener('keydown', (event) => {
+        const target = event.target as HTMLElement;
+        if (target.closest('input, textarea, select, [contenteditable]')) return;
+        if (event.key === ' ') {
+          event.preventDefault();
+          setRunning(!running);
+        } else if (event.key.toLowerCase() === 'n') {
+          nextBtn.click();
+        } else if (event.key.toLowerCase() === 'r') {
+          resetBtn.click();
+        }
+      });
+
+      let remembered: string | null = null;
+      try {
+        remembered = localStorage.getItem('timer-format');
+      } catch (e) { /* ignore */ }
+      selectFormat(remembered && FORMATS.some((f) => f.name === remembered) ? remembered : FORMATS[0].name);
+    }
+  </script>
+</Base>

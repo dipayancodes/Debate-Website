@@ -1,0 +1,31 @@
+---
+import Base from '../../layouts/Base.astro';
+import TopicBody from '../../components/TopicBody.astro';
+import DiscordInvite from '../../components/DiscordInvite.astro';
+import ArrowLink from '../../components/ArrowLink.astro';
+import { topics, type Topic } from '../../data/topics';
+
+export function getStaticPaths() {
+  return topics.map((topic) => ({ params: { slug: topic.slug }, props: { topic } }));
+}
+
+interface Props { topic: Topic }
+const { topic } = Astro.props;
+---
+
+<Base
+  title={topic.motion}
+  description={`Debate motion: ${topic.motion} Background, the strongest case on both sides, and the terms worth knowing.`}
+>
+  <section class="px-lg pb-xxl pt-section">
+    <div class="mx-auto max-w-[1024px]">
+      <a href="/topic" class="text-fine-print leading-[1.6] text-primary transition-opacity hover:opacity-70">
+        Topic of the day
+      </a>
+      <div class="mt-lg"><TopicBody topic={topic} heading="h1" /></div>
+      <ArrowLink href="/topic" class="mt-xxl">Today's motion</ArrowLink>
+    </div>
+  </section>
+
+  <DiscordInvite tone="navy" />
+</Base>

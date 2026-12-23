@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import DiscordInvite from '../components/DiscordInvite.astro';
 import ArrowLink from '../components/ArrowLink.astro';
 import { subjects } from '../data/site';
 
@@ -93,4 +94,5 @@ const rhythm = [
       <ArrowLink href="/getting-started" onDark class="mt-lg">Getting started</ArrowLink>
     </div>
   </section>
+  <DiscordInvite tone="light" />
 </Base>

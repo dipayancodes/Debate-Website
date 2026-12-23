@@ -1,3 +1,9 @@
+/* The community's Discord invite. Replace the URL here and every invitation
+   across the site updates — it is referenced in exactly one place. */
+export const discord = {
+  inviteUrl: 'https://discord.gg/REPLACE-WITH-INVITE',
+};
+
 export const site = {
   name: 'Debate',
   tagline: 'A community for people who argue well.',

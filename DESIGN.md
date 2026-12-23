@@ -617,3 +617,49 @@ in full colour and needs a light surface to sit on.
 - The source file is 534 x 600 with a transparent background. Scale it **down** only —
   the nav uses 26px and the home hero 104px, so there is 2.5x to 5.7x of pixel density in
   hand and it stays sharp on any display.
+
+## Dark theme
+
+`src/styles/theme-dark.css` re-points the same tokens under `:root.dark`. No page or
+component carries dark-specific markup, so the whole site flips from one file and nothing
+can be left behind in the wrong theme.
+
+The one inversion worth knowing: in the light theme surfaces get *lighter* as they come
+forward (a white card on a parchment band). In the dark theme they get lighter as they come
+forward too, which means the band is **darker** than the page, the reverse of the light
+values. Keep that relationship when adding a surface.
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `--color-canvas` | `#ffffff` | `#121823` |
+| `--color-canvas-parchment` | `#fdfaee` | `#070a0f` |
+| `--color-surface-pearl` | `#fafafc` | `#1b2331` |
+| `--color-surface-tile-1` | `#001948` | `#15264f` |
+| `--color-ink` | `#1d1d1f` | `#f0f2f5` |
+| `--color-ink-muted-80` | `#333333` | `#c2c8d2` |
+| `--color-ink-muted-48` | `#7a7a7a` | `#8d95a3` |
+| `--color-hairline` | `#e6e1d4` | `#2b3444` |
+| `--color-primary` | `#00328f` | `#7aa7ff` |
+| `--color-brand` | `#001948` | `#8aa9ff` |
+
+Every pair clears WCAG AA: body text on the page reads at 15.9:1, muted text at 10.6:1,
+links at 7.5:1, and white on a navy tile at 14.8:1.
+
+The theme is set before the first paint by a small inline script in `Base.astro`, so the
+page never flashes the wrong one. The choice is remembered; with none stored, the system
+preference decides.
+
+### The crest in dark
+
+The crest ships as two lockups, both in `public/`:
+
+- `crest.png` — the standard lockup, for light surfaces
+- `crest-reversed.png` — navy and ivory swapped, for dark surfaces
+
+This is not a restyling of the logo. On white, the crest's ivory quarters read as the page
+and its navy quarters carry the design; on a dark page the reversed lockup does exactly the
+same thing the other way round. Showing the standard lockup on dark would sink half the
+shield into the background.
+
+`Logo.astro` renders both and CSS shows one, so the correct lockup is painted on the first
+frame rather than swapped in by script.

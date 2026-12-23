@@ -1,0 +1,127 @@
+{
+  "_comment": "Seed motions, written as examples of the shape. Replace with the real feed: the newest entry by date becomes the topic of the day. See 'Topic of the day' in README.md for the contract.",
+  "topics": [
+    {
+      "date": "2026-12-23",
+      "slug": "age-verification-on-social-media",
+      "subject": "Technology",
+      "motion": "This house would require social media platforms to verify the age of every user.",
+      "background": "Several countries have passed or proposed laws setting a minimum age for social media accounts. Enforcement is the hard part: platforms currently rely on self-declared birthdays, which anyone can falsify. Verification would mean checking documents, face estimation, or a third-party identity service.",
+      "forCase": [
+        "Platforms are designed to be habit-forming, and the evidence of harm to younger teenagers is strong enough that waiting for certainty is itself a choice.",
+        "Age limits already exist for alcohol, gambling and driving; the objection is not to the principle but to the enforcement cost.",
+        "Self-declared ages are a fiction everyone accepts, which lets platforms claim compliance while doing nothing."
+      ],
+      "againstCase": [
+        "Verification means every adult hands identity documents to a private company, creating a database that will eventually leak.",
+        "It locks out people without documents — the poor, the undocumented, the homeless — from public conversation.",
+        "Determined teenagers route around every control, so the cost falls on compliant adults while the target audience is unaffected."
+      ],
+      "terms": [
+        { "term": "Age assurance", "meaning": "The umbrella term for estimating or verifying a user's age, ranging from a self-declared birthday to document checks." },
+        { "term": "Data minimisation", "meaning": "The principle that a service should collect only what it strictly needs — the main objection to document-based verification." }
+      ]
+    },
+    {
+      "date": "2026-12-22",
+      "slug": "the-four-day-working-week",
+      "subject": "Economics",
+      "motion": "This house believes the four-day working week should become the standard.",
+      "background": "Trials in several countries have tested a four-day week at full pay. Reported results are generally positive on wellbeing and mixed on output, though most trials are self-selected and short, and few cover shift work, healthcare or manufacturing.",
+      "forCase": [
+        "Hours worked and value produced came apart decades ago; the five-day week is an industrial inheritance, not an optimum.",
+        "Trial results show output largely holding while burnout and turnover fall, and turnover is expensive.",
+        "Compressing the week forces organisations to cut the meetings and busywork that nobody defends."
+      ],
+      "againstCase": [
+        "Trial evidence comes from firms that volunteered, which selects for workplaces where it was always going to work.",
+        "It transfers badly to roles where output is tied to presence — nursing, teaching, transport, hospitality.",
+        "Where output does fall, the cost lands on customers or on the workers who absorb the same work in fewer hours."
+      ],
+      "terms": [
+        { "term": "100-80-100", "meaning": "The model used in most trials: 100% of pay for 80% of the hours, in exchange for 100% of the output." }
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "slug": "compulsory-voting",
+      "subject": "Politics",
+      "motion": "This house would make voting compulsory.",
+      "background": "A number of democracies require eligible citizens to vote, typically enforcing it with a small fine. Turnout in those countries is consistently far higher than in comparable voluntary systems.",
+      "forCase": [
+        "Turnout in voluntary systems skews old, wealthy and settled, so governments answer to a slice of the population rather than its whole.",
+        "Compulsory turnout removes the incentive to suppress the other side's voters, shifting campaigns toward persuasion.",
+        "It is a duty rather than a burden, like jury service, and the cost to the individual is minutes."
+      ],
+      "againstCase": [
+        "A right that cannot be declined is a duty; abstention is itself a political statement.",
+        "It drags uninformed and uninterested voters to the ballot, adding noise rather than legitimacy.",
+        "Enforcement falls hardest on people with the least time and the most obstacles to reaching a polling station."
+      ],
+      "terms": [
+        { "term": "Donkey vote", "meaning": "A ballot filled in without thought, often straight down the order printed, common where voting is compulsory." }
+      ]
+    },
+    {
+      "date": "2026-12-20",
+      "slug": "cars-out-of-city-centres",
+      "subject": "Environment",
+      "motion": "This house would ban private cars from city centres.",
+      "background": "Several European cities have removed through traffic from their central districts, with exemptions for residents, deliveries and disabled drivers. Measured effects include lower air pollution and higher footfall on affected streets.",
+      "forCase": [
+        "Cities handed their public space to private vehicles by default, and reclaiming it is a choice available at any time.",
+        "Air quality improvements show up quickly, and the health benefits fall on people who do not own cars.",
+        "Retail footfall has risen rather than fallen in most pedestrianised districts, contradicting the usual objection."
+      ],
+      "againstCase": [
+        "The burden lands on people who cannot easily use public transport: the elderly, the disabled, parents with small children, tradespeople carrying tools.",
+        "It is only fair where public transport is already good, which makes it a policy for rich cities.",
+        "Displacing traffic to the ring road moves the pollution to poorer neighbourhoods rather than removing it."
+      ],
+      "terms": [
+        { "term": "Modal shift", "meaning": "People moving from one mode of transport to another — the change a car ban is intended to cause." },
+        { "term": "Traffic evaporation", "meaning": "The observed effect where removing road capacity reduces total journeys rather than displacing them all." }
+      ]
+    },
+    {
+      "date": "2026-12-19",
+      "slug": "free-university-tuition",
+      "subject": "Education",
+      "motion": "This house believes university tuition should be free at the point of use.",
+      "background": "Funding models range from free tuition paid from general taxation to income-contingent loans repaid above an earnings threshold. Which model a country picks turns on who is thought to benefit from a degree.",
+      "forCase": [
+        "Debt deters exactly the students who would gain most, and that deterrence shows up before anyone sees a repayment schedule.",
+        "A graduate population benefits everyone, so funding it from general taxation matches who gains.",
+        "Loan systems cost a great deal to administer and large portions are never repaid anyway."
+      ],
+      "againstCase": [
+        "Free tuition funded from general taxation asks non-graduates, who earn less on average, to subsidise those who will earn more.",
+        "Where tuition is free, places are capped, and competition for them favours already-advantaged applicants.",
+        "Income-contingent repayment already protects low earners, which is the stated worry."
+      ],
+      "terms": [
+        { "term": "Income-contingent loan", "meaning": "A loan repaid as a percentage of earnings above a threshold, and written off after a set period." }
+      ]
+    },
+    {
+      "date": "2026-12-18",
+      "slug": "copyright-and-generated-work",
+      "subject": "Artificial intelligence",
+      "motion": "This house believes work produced by generative systems should not receive copyright protection.",
+      "background": "Copyright has historically required human authorship. Courts and copyright offices in several countries have been asked whether, and how much, human involvement is needed when a generative system produces the work.",
+      "forCase": [
+        "Copyright exists to reward human creative labour; without that labour the justification disappears.",
+        "Protecting generated work floods the register with material produced faster than any human could, crowding out people.",
+        "The training data came from human work that was not licensed, so protection would reward the taking."
+      ],
+      "againstCase": [
+        "The human contribution is real — selection, prompting, iteration, editing — and the line is one of degree, not kind.",
+        "Without protection, commercial work moves into trade secrecy, which is worse for the public than a time-limited monopoly.",
+        "Drawing a line that courts can apply is far harder than stating the principle, and a vague rule is worse than a clear one."
+      ],
+      "terms": [
+        { "term": "Human authorship requirement", "meaning": "The long-standing rule that copyright attaches only to work originating from a human author." }
+      ]
+    }
+  ]
+}
