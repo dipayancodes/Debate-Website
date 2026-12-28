@@ -275,6 +275,11 @@ components:
 
 ## Overview
 
+> **Read this first.** Everything down to "Known Gaps" describes the reference system this
+> site grew out of. The last part of the file, from "Debate: what this site does" onward, is
+> what applies here. Where the two differ, the last part wins, and where a finished page
+> differs from both, the page wins.
+
 Apple's web presence is a masterclass in **reverent product photography framed by near-invisible UI**. Every page is a stack of edge-to-edge product "tiles" — alternating light and dark canvases, each centered on a hero headline, a one-line tagline, two tiny blue pill CTAs, and an impossibly crisp product render. Nothing competes with the product. Typography is confident but quiet; color is either pure white, an off-white parchment, or a near-black tile; interactive elements are a single, quiet blue.
 
 Density is unusually low even by contemporary SaaS standards. Each tile occupies roughly one viewport, and there is no decorative chrome — no borders, no gradients, no decorative frames, no shadows on headlines. Elevation appears only when a product image rests on a surface (a single soft `rgba(0, 0, 0, 0.22) 3px 5px 30px` drop for visual weight). The result is a catalog that feels more like a museum gallery: the wall disappears and the artifact takes over.
@@ -561,105 +566,112 @@ The structural breakpoints that matter for agents: 1440px (content lock), 1068px
 - Atmospheric photography (environment page mountain vista) is a content asset, not a design token; the documented `{component.environment-quote-card}` describes the structural surface only.
 - The exact backdrop-filter blur radius on `{component.sub-nav-frosted}` and `{component.floating-sticky-bar}` is platform-dependent; production CSS uses `saturate(180%) blur(20px)` as a typical baseline but the value isn't formalized as a token.
 
+## Debate: what this site does
 
-## Font substitution in this project
+White pages, navy type, one accent, one typeface, and a lot of room. Structure comes from
+rules and alignment, not from boxes: content sits on hairlines, and a rounded, bordered
+panel means "this is a tool you can use".
 
-SF Pro is not licensed for use off Apple platforms, so this project ships one substitute and
-uses it everywhere:
+### One idea: two benches
 
-- Stack: `system-ui, -apple-system, BlinkMacSystemFont, "Inter", sans-serif`. On macOS, iOS
-  and Safari this resolves to the real SF Pro; everywhere else it falls back to **Inter**,
-  loaded from Google Fonts at weights 300/400/600/700.
-- Inter is set with `font-feature-settings: "ss03"` to approximate SF Pro's single-storey "a".
-- Display sizes carry an extra `-0.01em` of tracking, because Inter runs wider than SF Pro.
-- Body line-height is tightened from 1.47 to 1.44 to suit Inter's taller x-height.
+The crest is divided into ivory and navy quarters, and so is every debate. On this site
+**ivory speaks for and navy speaks against**. `Benches.astro` is the full version, and the
+playground reuses the same two colours when it gives you a side. Use them only where there
+really are two sides. Never use ivory as a plain background.
 
-Do not introduce a second typeface.
+The home and community pages open split down the middle, white and navy, for the same reason.
 
-## Brand layer for this project
+### Typeface
 
-The community crest is the source of truth for colour here. Values were sampled from the
-supplied logo file, not matched by eye:
+**Inter**, served from this site through `@fontsource-variable/inter`, at every size and on
+every device. No page contacts a font host. While Inter loads, Arial stands in, resized to
+the same shape so that nothing moves. Do not add a second typeface.
 
-| Role | Value | Notes |
+An earlier version listed `system-ui` first, which meant Windows and Android visitors never
+saw Inter at all. Keep Inter first.
+
+### Type sizes
+
+Re-declared in `src/styles/brand.css`. The large sizes scale with the screen, so one class
+works at every width.
+
+| Utility | Size | Use |
 | --- | --- | --- |
-| Crest navy | `#001948` | rgb(0, 25, 72). H 219deg, S 100%, L 14% — a deep Oxford-style navy. |
-| Crest ivory | `#fef9e3` | The warm off-white in the shield's quarters. |
+| `text-hero-display` | 38 to 64px | The one headline of a page |
+| `text-display-lg` | 28 to 40px | Section headings; page headline on phones |
+| `text-display-md` | 22 to 28px | Headings inside a section, motions, quiz questions |
+| `text-lead` | 18 to 21px | The paragraph under a headline |
+| `text-tagline` | 20px | Item headings |
+| `text-body`, `text-body-strong` | 17px | Reading text |
+| `text-caption` | 15px | Notes, labels, chips |
+| `text-fine-print` | 13px | The last line of the footer, and nothing else |
 
-`src/styles/brand.css` re-points a small set of tokens at the brand and leaves everything
-else in this document — type scale, spacing, radii, component grammar, the one-accent
-rule — untouched:
+### Colour
 
-| Token | Apple | Debate |
+The crest was sampled, not matched by eye: navy `#001948`, ivory `#fef9e3`.
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `canvas` | `#ffffff` | `#0f1524` | The page |
+| `canvas-parchment` | `#f5f7fb` | `#0a0f1b` | A band behind one section |
+| `surface-tile-1` | `#001948` | `#14254f` | Navy panels |
+| `ink` | `#071536` | `#f1f4fa` | Headings, strong rules |
+| `ink-muted-80` | `#3b4560` | `#c3cad9` | Paragraphs |
+| `ink-muted-48` | `#5d6780` | `#96a0b5` | Notes and dates |
+| `primary` | `#00328f` | `#7aa7ff` | Everything you can press |
+| `on-primary` | `#ffffff` | `#071536` | The label on a primary button |
+| `outline` | `#b4bfd4` | `#4a5774` | Edges of buttons, chips and fields |
+| `hairline` | `#dfe4ee` | `#283149` | Dividers |
+
+Contrast, measured. The lowest in each theme:
+
+| Pair | Ratio |
+| --- | --- |
+| Light: `good`, for a right answer, on white | 5.0 |
+| Light: `ink-muted-48` on the band | 5.3 |
+| Dark: `ink-muted-48` on the page | 6.9 |
+| Dark: `on-primary` on `primary` | 7.5 |
+
+WCAG AA asks for 4.5. In the dark theme a white label on the light blue button would be
+2.4, which is why `on-primary` turns navy there.
+
+### Dark theme
+
+`src/styles/theme-dark.css` gives the same token names new values under `:root.dark`. No
+page has dark-specific markup. A small inline script in `Base.astro` sets the class before
+the first paint. The visitor's choice is remembered; without one, the device decides.
+
+### Building blocks
+
+| Class or component | What it is |
+| --- | --- |
+| `wrap` | The page column. Every section lines up on its two edges. |
+| `control` with `control-primary`, `control-ghost` or `control-on-navy` | Buttons, 44px tall |
+| `chip` | A small choice: a filter, a day, a link in a row. Only for things you can press. |
+| `field` | Text boxes and selects |
+| `textlink` | An underlined link in running text |
+| `JoinButton` | The only way to invite somebody to the server |
+| `PageHead` | Headline and lead for every page below the home page |
+| `Invitation` | The navy band that closes every page |
+
+### Layout rules
+
+- Text starts at the left edge of the column. Nothing is centred except the timer.
+- Lines of reading text stay under `max-w-copy` (40rem).
+- Numbers mark a real sequence only: the steps of a round, the steps to join.
+- Sentence case everywhere. No label above a heading unless it is a fact, such as a date.
+- Nothing animates in on scroll. Motion answers a press.
+- Every page works at 320px wide, in both themes, without script. Anything that needs
+  script carries `data-needs-js` and is not shown without it.
+
+### The crest
+
+`Logo.astro` is the only way the logo enters a page. It is one file, cut out of the supplied
+artwork with a clean transparent edge, and it works on white, on navy and in the dark theme.
+Never tint, fade, blur, outline or stretch it, and only ever scale it down.
+
+| File | Size | Use |
 | --- | --- | --- |
-| `--color-primary` | `#0066cc` | `#00328f` |
-| `--color-primary-focus` | `#0071e3` | `#0040b8` |
-| `--color-primary-on-dark` | `#2997ff` | `#669bff` |
-| `--color-surface-tile-1` | `#272729` | `#001948` |
-| `--color-surface-tile-2` | `#2a2a2c` | `#00205c` |
-| `--color-surface-tile-3` | `#252527` | `#00112f` |
-| `--color-canvas-parchment` | `#f5f5f7` | `#fdfaee` |
-| `--color-hairline` | `#e0e0e0` | `#e6e1d4` |
-
-The crest navy itself sits too close to body ink (`#1d1d1f`) to read as a link, so the
-interactive colour is one step lighter on the same hue. Every value clears WCAG AA:
-primary on white 11.3:1, white on the navy tile 17.0:1, the on-dark link on navy 6.2:1.
-
-The global nav is white with a hairline rule rather than black, because the crest is shown
-in full colour and needs a light surface to sit on.
-
-### Using the crest
-
-- `src/components/Logo.astro` is the only way the logo enters a page. It renders
-  `/crest.png` at full colour with explicit width and height.
-- Never tint, fade, blur, outline or recolour it, and never place it on a surface that
-  swallows its ivory quarters.
-- The source file is 534 x 600 with a transparent background. Scale it **down** only —
-  the nav uses 26px and the home hero 104px, so there is 2.5x to 5.7x of pixel density in
-  hand and it stays sharp on any display.
-
-## Dark theme
-
-`src/styles/theme-dark.css` re-points the same tokens under `:root.dark`. No page or
-component carries dark-specific markup, so the whole site flips from one file and nothing
-can be left behind in the wrong theme.
-
-The one inversion worth knowing: in the light theme surfaces get *lighter* as they come
-forward (a white card on a parchment band). In the dark theme they get lighter as they come
-forward too, which means the band is **darker** than the page, the reverse of the light
-values. Keep that relationship when adding a surface.
-
-| Token | Light | Dark |
-| --- | --- | --- |
-| `--color-canvas` | `#ffffff` | `#121823` |
-| `--color-canvas-parchment` | `#fdfaee` | `#070a0f` |
-| `--color-surface-pearl` | `#fafafc` | `#1b2331` |
-| `--color-surface-tile-1` | `#001948` | `#15264f` |
-| `--color-ink` | `#1d1d1f` | `#f0f2f5` |
-| `--color-ink-muted-80` | `#333333` | `#c2c8d2` |
-| `--color-ink-muted-48` | `#7a7a7a` | `#8d95a3` |
-| `--color-hairline` | `#e6e1d4` | `#2b3444` |
-| `--color-primary` | `#00328f` | `#7aa7ff` |
-| `--color-brand` | `#001948` | `#8aa9ff` |
-
-Every pair clears WCAG AA: body text on the page reads at 15.9:1, muted text at 10.6:1,
-links at 7.5:1, and white on a navy tile at 14.8:1.
-
-The theme is set before the first paint by a small inline script in `Base.astro`, so the
-page never flashes the wrong one. The choice is remembered; with none stored, the system
-preference decides.
-
-### The crest in dark
-
-The crest ships as two lockups, both in `public/`:
-
-- `crest.png` — the standard lockup, for light surfaces
-- `crest-reversed.png` — navy and ivory swapped, for dark surfaces
-
-This is not a restyling of the logo. On white, the crest's ivory quarters read as the page
-and its navy quarters carry the design; on a dark page the reversed lockup does exactly the
-same thing the other way round. Showing the standard lockup on dark would sink half the
-shield into the background.
-
-`Logo.astro` renders both and CSS shows one, so the correct lockup is painted on the first
-frame rather than swapped in by script.
+| `public/crest-small.png` | 106 x 120 | On the pages, up to 40px tall |
+| `public/crest.png` | 531 x 600 | Anywhere larger |
+| `public/og.png` | 1200 x 630 | The picture shown when a link is shared |

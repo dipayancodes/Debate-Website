@@ -1,0 +1,35 @@
+---
+import Base from '../../layouts/Base.astro';
+import NewsView from '../../components/NewsView.astro';
+import PageHead from '../../components/PageHead.astro';
+import { shareFor } from '../../lib/cache-control';
+import { isIsoDay, longDate } from '../../lib/dates';
+import { getDigest, getNews } from '../../lib/discord';
+
+export const prerender = false;
+
+const { date } = Astro.params;
+if (!isIsoDay(date)) return Astro.redirect('/news', 302);
+
+const { ok, item: digest } = await getDigest(date);
+const recent = (await getNews()).items.map((d) => d.date);
+if (!digest) Astro.response.status = ok ? 404 : 503;
+shareFor(Astro.response.headers, ok && Boolean(digest));
+const days = recent.includes(date) ? recent : [...recent, date];
+---
+
+<!-- Past days stay readable, but only the latest page asks to be found in search. -->
+<Base title={digest ? `News for ${longDate(date)}` : 'No news for this day'} hidden>
+  {digest ? (
+    <NewsView digest={digest} days={days} latest={recent[0] ?? ''} />
+  ) : (
+    <PageHead title={ok ? 'No news for this day' : 'The news isn\u2019t loading'}>
+      <p>
+        {ok
+          ? `Nothing was posted on ${longDate(date)}.`
+          : 'We can\u2019t reach it right now. Try again in a minute.'}
+      </p>
+      <a slot="after" href="/news" class="control control-primary mt-xl">Go to the latest news</a>
+    </PageHead>
+  )}
+</Base>

@@ -1,0 +1,17 @@
+---
+/* What the three colours in the timing bars mean. */
+const sides = [
+  ['bg-mark-for', 'For'],
+  ['bg-mark-against', 'Against'],
+  ['bg-mark-both', 'Both sides'],
+];
+---
+
+<ul class="flex flex-wrap gap-x-lg gap-y-xs text-caption text-ink-muted-80" aria-label="Key">
+  {sides.map(([fill, name]) => (
+    <li class="flex items-center gap-xs">
+      <span class:list={['h-[0.875rem] w-[0.875rem] rounded-xs border border-mark-line', fill]} aria-hidden="true"></span>
+      {name}
+    </li>
+  ))}
+</ul>

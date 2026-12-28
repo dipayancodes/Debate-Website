@@ -1,0 +1,126 @@
+---
+/* Picks a motion and a side at random. Used small on the home page and in full
+   on the motions page, where the subject and level controls are shown too.
+   The first motion is in the HTML, so the panel is never empty. */
+import Icon from './Icon.astro';
+import { levels, motionSubjects, startingQuestions } from '../data/motions';
+
+interface Props {
+  controls?: boolean;
+}
+const { controls = false } = Astro.props;
+const first = motionSubjects[10];
+const data = {
+  subjects: motionSubjects.map((s) => ({ name: s.name, slug: s.slug, motions: s.motions.map((m) => [m.level, m.text]) })),
+  levels: levels.map((l) => l.name),
+  questions: startingQuestions,
+};
+---
+
+<div data-motion-picker>
+  {controls && (
+    <div class="mb-lg grid gap-md sm:grid-cols-[1fr_auto] sm:items-end" data-needs-js>
+      <label class="block">
+        <span class="text-caption-strong text-ink">Subject</span>
+        <select data-subject class="field mt-xxs">
+          <option value="">Any subject</option>
+          {motionSubjects.map((s) => <option value={s.slug}>{s.name}</option>)}
+        </select>
+      </label>
+      <fieldset>
+        <legend class="text-caption-strong text-ink">Level</legend>
+        <div class="mt-xxs flex flex-wrap gap-xs">
+          <button type="button" class="chip min-h-tap" data-level="0" aria-pressed="true">Any</button>
+          {levels.map((l) => (
+            <button type="button" class="chip min-h-tap" data-level={l.level} aria-pressed="false" title={l.note}>
+              {l.name}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+  )}
+
+  <div class="overflow-hidden rounded-lg border border-hairline bg-canvas">
+    <div class="p-lg sm:p-xl" aria-live="polite">
+      <p class="text-caption text-ink-muted-48" data-meta>{first.name}, {levels[first.motions[0].level - 1].name.toLowerCase()}</p>
+      <p class="mt-xs text-display-md text-ink" data-motion>{first.motions[0].text}</p>
+    </div>
+    <p
+      class="border-y border-bench-for-rule bg-bench-for px-lg py-md text-bench-for-ink sm:px-xl"
+      data-side-panel
+      data-needs-js
+    >
+      <span class="block text-body-strong" data-side>You speak for the motion.</span>
+      <span class="block text-caption opacity-90" data-question>{startingQuestions[0]}</span>
+    </p>
+    <div class="flex flex-wrap gap-xs p-lg sm:px-xl" data-needs-js>
+      <button type="button" class="control control-primary" data-next><Icon name="dice" /> New motion</button>
+      <button type="button" class="control control-ghost" data-switch>Switch sides</button>
+      {controls && <button type="button" class="control control-ghost" data-copy>Copy motion</button>}
+      {controls && <a href="/timer" class="control control-ghost">Open the timer</a>}
+    </div>
+  </div>
+  <script is:inline type="application/json" data-source set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+</div>
+
+<script>
+  import { copyText } from '../lib/browser';
+
+  type Source = { subjects: { name: string; slug: string; motions: [number, string][] }[]; levels: string[]; questions: string[] };
+
+  document.querySelectorAll<HTMLElement>('[data-motion-picker]').forEach((root) => {
+    const find = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-${name}]`);
+    const source = JSON.parse(root.querySelector('[data-source]')?.textContent ?? '{}') as Source;
+    const [meta, motion, side, question, panel] = ['meta', 'motion', 'side', 'question', 'side-panel'].map((n) => find(n)!);
+    const subject = find<HTMLSelectElement>('subject');
+    const levelButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-level]')];
+    let level = 0;
+    let speaksFor = true;
+
+    const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
+
+    const showSide = () => {
+      side.textContent = speaksFor ? 'You speak for the motion.' : 'You speak against the motion.';
+      const add = speaksFor
+        ? ['bg-bench-for', 'border-bench-for-rule', 'text-bench-for-ink']
+        : ['bg-bench-against', 'border-bench-against', 'text-bench-against-ink'];
+      panel.classList.remove(
+        'bg-bench-for', 'border-bench-for-rule', 'text-bench-for-ink',
+        'bg-bench-against', 'border-bench-against', 'text-bench-against-ink',
+      );
+      panel.classList.add(...add);
+    };
+
+    const next = () => {
+      const pool = source.subjects
+        .filter((s) => !subject?.value || s.slug === subject.value)
+        .flatMap((s) => s.motions.map(([l, text]) => ({ subject: s.name, level: l, text })))
+        .filter((m) => !level || m.level === level);
+      // Never the same one twice running.
+      const others = pool.filter((m) => m.text !== motion.textContent);
+      const chosen = pick(others.length ? others : pool);
+      motion.textContent = chosen.text;
+      meta.textContent = `${chosen.subject}, ${source.levels[chosen.level - 1].toLowerCase()}`;
+      question.textContent = pick(source.questions);
+      speaksFor = Math.random() < 0.5;
+      showSide();
+    };
+
+    find('next')?.addEventListener('click', next);
+    find('switch')?.addEventListener('click', () => {
+      speaksFor = !speaksFor;
+      showSide();
+    });
+    find('copy')?.addEventListener('click', (event) => copyText(motion.textContent ?? '', event.currentTarget as HTMLButtonElement));
+    subject?.addEventListener('change', next);
+    levelButtons.forEach((button) =>
+      button.addEventListener('click', () => {
+        level = Number(button.dataset.level);
+        levelButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        next();
+      }),
+    );
+    next();
+  });
+</script>

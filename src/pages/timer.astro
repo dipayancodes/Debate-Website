@@ -1,107 +1,68 @@
 ---
 import Base from '../layouts/Base.astro';
-import DiscordInvite from '../components/DiscordInvite.astro';
-import ArrowLink from '../components/ArrowLink.astro';
-import { formats } from '../data/site';
+import PageHead from '../components/PageHead.astro';
+import { clock, formats, minutes, totalSeconds } from '../data/site';
 
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-const initial = formats[0];
-const timerData = formats.map((f) => ({
-  name: f.name,
-  speakers: f.speakers,
-  phases: f.phases.map((p) => ({ name: p.name, seconds: p.seconds, side: p.side })),
-}));
+const first = formats[0];
+const data = formats.map((f) => ({ name: f.name, slug: f.slug, phases: f.phases }));
 ---
 
 <Base
   title="Debate timer"
-  description="A free online speech timer for nine debate formats — Oxford, Lincoln-Douglas, Parliamentary, Public Forum, Policy, Karl Popper, Switch-Side, Speed and Casual. Every phase on a shared clock, with overtime."
+  description="A free online debate timer for nine formats, including Oxford, Lincoln-Douglas, Parliamentary, Public Forum and Policy. It runs every speech in order and keeps counting when a speaker runs over."
 >
-  <section class="px-lg pb-xxl pt-section">
-    <div class="mx-auto max-w-[1024px]">
-      <h1 class="max-w-[16ch] text-display-md sm:text-display-lg">Debate timer</h1>
-      <p class="mt-lg max-w-[58ch] text-lead-airy text-ink-muted-80">
-        Pick a format and the clock runs its phases in order, with the real speech times.
-        Nothing to install, and it keeps counting once a speaker runs over.
-      </p>
-    </div>
-  </section>
+  <PageHead title="Debate timer">
+    <p>Pick a format and it runs the speeches in order. When somebody runs over, it keeps counting.</p>
+  </PageHead>
 
-  <section class="px-lg pb-section">
-    <div class="mx-auto grid max-w-[1024px] gap-xl lg:grid-cols-[260px_1fr] lg:gap-xxl">
-      <!-- Format picker. Rendered as real links in the markup so the list is readable
-           without script, then taken over by the timer. -->
-      <div>
-        <h2 class="text-caption-strong text-ink">Format</h2>
-        <div class="mt-lg flex flex-wrap gap-xs lg:flex-col" role="tablist" aria-label="Debate formats" id="timer-formats">
-          {formats.map((f, i) => (
+  <section class="wrap pb-section" aria-label="Timer" data-needs-js>
+    <div class="grid gap-xl lg:grid-cols-[13.5rem_1fr] lg:gap-xxl" id="timer">
+      <div role="group" aria-labelledby="format-label">
+        <p id="format-label" class="text-caption-strong text-ink">Format</p>
+        <div class="mt-sm flex flex-wrap gap-xs lg:flex-col lg:gap-0 lg:border-l lg:border-hairline" id="timer-formats">
+          {formats.map((format, index) => (
             <button
               type="button"
-              role="tab"
-              aria-selected={i === 0 ? 'true' : 'false'}
-              data-format={f.name}
-              class="rounded-pill border border-hairline px-md py-xs text-caption text-ink-muted-80 transition-colors lg:text-left aria-selected:border-primary aria-selected:text-ink"
+              class="text-caption text-ink-muted-80 transition-colors hover:text-primary max-lg:chip max-lg:min-h-tap lg:-ml-px lg:border-l-2 lg:border-transparent lg:py-[0.4rem] lg:pl-md lg:text-left lg:aria-pressed:border-primary lg:aria-pressed:text-primary"
+              data-format={format.slug}
+              aria-pressed={index === 0 ? 'true' : 'false'}
             >
-              {f.name}
+              {format.name}
             </button>
           ))}
         </div>
       </div>
 
       <div>
-        <!-- Clock -->
-        <div class="rounded-lg border border-hairline p-xl text-center sm:p-[40px]" id="timer-panel">
-          <p class="text-caption text-ink-muted-48" id="timer-format-name">{initial.name}</p>
-          <p class="mt-xs text-tagline text-ink" id="timer-phase-name">{initial.phases[0].name}</p>
-
+        <div class="rounded-lg border border-hairline p-lg text-center sm:p-xl">
+          <p class="text-display-md text-ink" id="timer-phase">{first.phases[0].name}</p>
+          <p class="mt-xxs text-caption text-ink-muted-48" id="timer-position">Speech 1 of {first.phases.length}, {first.name}</p>
           <p
-            class="mt-lg font-hero-display text-[clamp(3.5rem,16vw,7rem)] font-semibold leading-[1] tabular-nums tracking-[-0.02em] text-ink"
+            class="my-md text-[clamp(4.5rem,2rem+15vw,10rem)] font-semibold leading-none tracking-[-0.04em] tabular-nums text-ink"
             id="timer-clock"
             role="timer"
-            aria-live="off"
           >
-            {mmss(initial.phases[0].seconds)}
+            {clock(first.phases[0].seconds)}
           </p>
-
-          <div class="mt-lg h-[6px] overflow-hidden rounded-pill bg-divider-soft">
-            <div class="h-full w-full rounded-pill bg-primary transition-[width] duration-200" id="timer-progress"></div>
+          <div class="h-[0.5rem] overflow-hidden rounded-pill bg-divider-soft" aria-hidden="true">
+            <div class="h-full w-full rounded-pill bg-primary" id="timer-bar"></div>
           </div>
-
-          <div class="mt-xl flex flex-wrap items-center justify-center gap-sm">
-            <button
-              type="button"
-              id="timer-start"
-              class="min-w-[132px] rounded-pill bg-primary px-[22px] py-[11px] text-body text-on-primary transition-transform active:scale-95"
-            >
-              Start
-            </button>
-            <button
-              type="button"
-              id="timer-next"
-              class="rounded-pill border border-primary px-[22px] py-[11px] text-body text-primary transition-transform active:scale-95"
-            >
-              Next phase
-            </button>
-            <button
-              type="button"
-              id="timer-reset"
-              class="rounded-pill px-md py-[11px] text-body text-ink-muted-80 transition-colors hover:text-ink"
-            >
-              Reset
-            </button>
+          <div class="mt-xl flex flex-wrap justify-center gap-xs">
+            <button type="button" class="control control-primary min-w-[8.5rem]" id="timer-start">Start</button>
+            <button type="button" class="control control-ghost" id="timer-next">Next speech</button>
+            <button type="button" class="control control-ghost" id="timer-reset">Reset</button>
           </div>
-
-          <p class="mt-lg text-fine-print leading-[1.6] text-ink-muted-48">
-            Space starts and pauses · N advances · R resets
+          <p class="mt-lg text-caption text-ink-muted-48 pointer-coarse:hidden">
+            On a keyboard, press Space to start or pause, N for the next speech, and R to reset.
           </p>
+          <p class="sr-only" aria-live="assertive" id="timer-status"></p>
         </div>
 
-        <!-- Phase list -->
-        <ol class="mt-xl divide-y divide-hairline border-y border-hairline" id="timer-phases">
-          {initial.phases.map((p, i) => (
-            <li class="flex items-baseline justify-between gap-lg py-sm" data-phase={i}>
-              <span class="text-caption text-ink-muted-80">{p.name}</span>
-              <span class="tabular-nums text-caption text-ink-muted-48">{mmss(p.seconds)}</span>
+        <ol class="mt-lg divide-y divide-hairline border-y border-hairline" id="timer-phases">
+          {first.phases.map((phase) => (
+            <li class="flex items-baseline justify-between gap-md py-sm text-body text-ink-muted-80">
+              <span>{phase.name}</span>
+              <span class="tabular-nums text-ink-muted-48">{clock(phase.seconds)}</span>
             </li>
           ))}
         </ol>
@@ -109,220 +70,196 @@ const timerData = formats.map((f) => ({
     </div>
   </section>
 
-  <!-- Readable content, so the page is worth something to someone who arrives from search -->
-  <section class="bg-canvas-parchment px-lg py-section">
-    <div class="mx-auto max-w-[1024px]">
-      <h2 class="text-display-md">Every format, with its real timings</h2>
-      <p class="mt-lg max-w-[58ch] text-lead-airy text-ink-muted-80">
-        These are the speech times we run. A format is a contract about who speaks, for how
-        long, and in what order — the clock is what makes it fair.
+  <section class="border-t border-hairline" aria-labelledby="timings">
+    <div class="wrap py-section">
+      <h2 id="timings" class="text-display-lg">Every format and its times</h2>
+      <p class="mt-md max-w-copy text-lead text-ink-muted-80">
+        These are the times we use on our server. They’re shorter than full competition times, so a round fits into an
+        evening.
       </p>
-      <div class="mt-xxl grid gap-px overflow-hidden rounded-lg bg-hairline sm:grid-cols-2 lg:grid-cols-3">
-        {formats.map((f) => (
-          <div class="bg-canvas p-xl">
-            <h3 class="text-body-strong text-ink">{f.name}</h3>
-            <p class="mt-xxs text-fine-print leading-[1.6] text-ink-muted-48">{f.speakers}</p>
-            <ul class="mt-sm space-y-xxs">
-              {f.phases.map((p) => (
-                <li class="flex justify-between gap-sm text-fine-print leading-[1.8] text-ink-muted-80">
-                  <span>{p.name}</span>
-                  <span class="tabular-nums">{mmss(p.seconds)}</span>
+      <ul class="mt-xl grid gap-x-xl gap-y-xl sm:grid-cols-2 lg:grid-cols-3">
+        {formats.map((format) => (
+          <li class="border-t border-ink pt-md">
+            <h3 class="flex items-baseline justify-between gap-sm">
+              <a href={`/formats#${format.slug}`} class="text-tagline text-ink underline-offset-4 hover:underline">{format.name}</a>
+              <span class="text-caption tabular-nums text-ink-muted-48">{minutes(totalSeconds(format))}</span>
+            </h3>
+            <ul class="mt-sm space-y-xxs text-caption text-ink-muted-80">
+              {format.phases.map((phase) => (
+                <li class="flex justify-between gap-sm">
+                  <span>{phase.name}</span>
+                  <span class="tabular-nums">{clock(phase.seconds)}</span>
                 </li>
               ))}
             </ul>
-          </div>
+          </li>
         ))}
-      </div>
-      <ArrowLink href="/formats" class="mt-xl">What each format is for</ArrowLink>
+      </ul>
     </div>
   </section>
 
-  <DiscordInvite tone="light" />
-
-  <script type="application/json" id="timer-data" set:html={JSON.stringify(timerData)}></script>
-
-  <script>
-    type Phase = { name: string; seconds: number; side: string };
-    type Fmt = { name: string; speakers: string; phases: Phase[] };
-
-    const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
-    const dataNode = el<HTMLScriptElement>('timer-data');
-    if (dataNode) {
-      const FORMATS: Fmt[] = JSON.parse(dataNode.textContent || '[]');
-
-      const clock = el<HTMLParagraphElement>('timer-clock')!;
-      const phaseName = el<HTMLParagraphElement>('timer-phase-name')!;
-      const formatName = el<HTMLParagraphElement>('timer-format-name')!;
-      const progress = el<HTMLDivElement>('timer-progress')!;
-      const startBtn = el<HTMLButtonElement>('timer-start')!;
-      const nextBtn = el<HTMLButtonElement>('timer-next')!;
-      const resetBtn = el<HTMLButtonElement>('timer-reset')!;
-      const phaseList = el<HTMLOListElement>('timer-phases')!;
-      const formatBar = el<HTMLDivElement>('timer-formats')!;
-
-      let current: Fmt = FORMATS[0];
-      let phaseIndex = 0;
-      let running = false;
-      let deadline = 0; // epoch ms when the phase ends
-      let paused = current.phases[0].seconds * 1000; // ms left while paused
-      let ticker: number | undefined;
-
-      const mmss = (ms: number) => {
-        const over = ms < 0;
-        const total = Math.floor(Math.abs(ms) / 1000);
-        const text = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-        return over ? `+${text}` : text;
-      };
-
-      const remaining = () => (running ? deadline - Date.now() : paused);
-
-      // A short tone when a phase runs out. Created on demand so nothing is
-      // constructed before the visitor has interacted with the page.
-      let audio: AudioContext | null = null;
-      const beep = () => {
-        try {
-          audio = audio || new (window.AudioContext || (window as any).webkitAudioContext)();
-          const osc = audio.createOscillator();
-          const gain = audio.createGain();
-          osc.frequency.value = 660;
-          gain.gain.setValueAtTime(0.0001, audio.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.25, audio.currentTime + 0.01);
-          gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.5);
-          osc.connect(gain).connect(audio.destination);
-          osc.start();
-          osc.stop(audio.currentTime + 0.5);
-        } catch (e) {
-          /* Sound is a courtesy; the clock is the point. */
-        }
-      };
-
-      let beeped = false;
-
-      const paint = () => {
-        const ms = remaining();
-        const total = current.phases[phaseIndex].seconds * 1000;
-        clock.textContent = mmss(ms);
-
-        const over = ms < 0;
-        clock.classList.toggle('text-ink', !over);
-        clock.classList.toggle('text-primary', over);
-        progress.classList.toggle('bg-primary', !over);
-        progress.classList.toggle('bg-ink-muted-48', over);
-        progress.style.width = `${Math.max(0, Math.min(100, (ms / total) * 100))}%`;
-
-        if (over && !beeped) {
-          beeped = true;
-          beep();
-        }
-      };
-
-      const renderPhases = () => {
-        phaseList.innerHTML = current.phases
-          .map((p, i) => {
-            const done = i < phaseIndex;
-            const now = i === phaseIndex;
-            const tone = now ? 'text-ink' : done ? 'text-ink-muted-48 line-through' : 'text-ink-muted-80';
-            return `<li class="flex items-baseline justify-between gap-lg py-sm" data-phase="${i}">
-              <span class="text-caption ${tone}">${p.name}</span>
-              <span class="tabular-nums text-caption text-ink-muted-48">${Math.floor(p.seconds / 60)}:${String(
-                p.seconds % 60,
-              ).padStart(2, '0')}</span>
-            </li>`;
-          })
-          .join('');
-      };
-
-      const stopTicking = () => {
-        if (ticker) window.clearInterval(ticker);
-        ticker = undefined;
-      };
-
-      const loadPhase = (index: number) => {
-        phaseIndex = Math.max(0, Math.min(current.phases.length - 1, index));
-        paused = current.phases[phaseIndex].seconds * 1000;
-        beeped = false;
-        phaseName.textContent = current.phases[phaseIndex].name;
-        renderPhases();
-        paint();
-      };
-
-      const setRunning = (shouldRun: boolean) => {
-        if (shouldRun) {
-          // Anchor to a deadline rather than counting ticks, so the clock stays
-          // true even if the tab is throttled in the background.
-          deadline = Date.now() + paused;
-          running = true;
-          stopTicking();
-          ticker = window.setInterval(paint, 200);
-        } else {
-          // Bank the time left BEFORE clearing the flag: remaining() reads
-          // the deadline only while running.
-          if (running) paused = deadline - Date.now();
-          running = false;
-          stopTicking();
-        }
-        const full = current.phases[phaseIndex].seconds * 1000;
-        startBtn.textContent = running ? 'Pause' : paused >= full ? 'Start' : 'Resume';
-        paint();
-      };
-
-      const selectFormat = (name: string) => {
-        const found = FORMATS.find((f) => f.name === name);
-        if (!found) return;
-        current = found;
-        formatName.textContent = found.name;
-        setRunning(false);
-        loadPhase(0);
-        startBtn.textContent = 'Start';
-        Array.from(formatBar.querySelectorAll<HTMLButtonElement>('button')).forEach((b) =>
-          b.setAttribute('aria-selected', String(b.dataset.format === name)),
-        );
-        try {
-          localStorage.setItem('timer-format', name);
-        } catch (e) { /* ignore */ }
-      };
-
-      startBtn.addEventListener('click', () => setRunning(!running));
-      nextBtn.addEventListener('click', () => {
-        const wasRunning = running;
-        setRunning(false);
-        if (phaseIndex < current.phases.length - 1) {
-          loadPhase(phaseIndex + 1);
-          if (wasRunning) setRunning(true);
-        } else {
-          loadPhase(phaseIndex);
-        }
-        startBtn.textContent = running ? 'Pause' : 'Start';
-      });
-      resetBtn.addEventListener('click', () => {
-        setRunning(false);
-        loadPhase(0);
-        startBtn.textContent = 'Start';
-      });
-
-      formatBar.addEventListener('click', (event) => {
-        const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-format]');
-        if (button?.dataset.format) selectFormat(button.dataset.format);
-      });
-
-      document.addEventListener('keydown', (event) => {
-        const target = event.target as HTMLElement;
-        if (target.closest('input, textarea, select, [contenteditable]')) return;
-        if (event.key === ' ') {
-          event.preventDefault();
-          setRunning(!running);
-        } else if (event.key.toLowerCase() === 'n') {
-          nextBtn.click();
-        } else if (event.key.toLowerCase() === 'r') {
-          resetBtn.click();
-        }
-      });
-
-      let remembered: string | null = null;
-      try {
-        remembered = localStorage.getItem('timer-format');
-      } catch (e) { /* ignore */ }
-      selectFormat(remembered && FORMATS.some((f) => f.name === remembered) ? remembered : FORMATS[0].name);
-    }
-  </script>
+  <script is:inline type="application/json" id="timer-data" set:html={JSON.stringify(data)} />
 </Base>
+
+<script>
+  import { countdown, memory } from '../lib/browser';
+
+  type Phase = { name: string; seconds: number };
+  type Format = { name: string; slug: string; phases: Phase[] };
+
+  const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const formats = JSON.parse(el('timer-data').textContent ?? '[]') as Format[];
+  const [clock, phaseName, position, bar, startButton, nextButton, resetButton, phaseList, formatList, status] = [
+    'timer-clock', 'timer-phase', 'timer-position', 'timer-bar', 'timer-start', 'timer-next', 'timer-reset',
+    'timer-phases', 'timer-formats', 'timer-status',
+  ].map((id) => el(id));
+
+  let format = formats[0];
+  let index = 0;
+  let running = false;
+  let deadline = 0; // when the speech ends, in clock time
+  let left = 0; // what is left while paused
+  let ticker: number | undefined;
+  let rang = false;
+
+  const phase = () => format.phases[index];
+  const remaining = () => (running ? deadline - Date.now() : left);
+
+  // Made on the first ring, because browsers only allow sound after a press.
+  let audio: AudioContext | undefined;
+  const ring = () => {
+    try {
+      audio ??= new AudioContext();
+      const tone = audio.createOscillator();
+      const volume = audio.createGain();
+      tone.frequency.value = 660;
+      volume.gain.setValueAtTime(0.0001, audio.currentTime);
+      volume.gain.exponentialRampToValueAtTime(0.25, audio.currentTime + 0.01);
+      volume.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.6);
+      tone.connect(volume).connect(audio.destination);
+      tone.start();
+      tone.stop(audio.currentTime + 0.6);
+    } catch {
+      /* The clock still shows the time. */
+    }
+  };
+
+  const paint = () => {
+    const ms = remaining();
+    const over = ms < 0;
+    clock.textContent = countdown(ms);
+    clock.classList.toggle('text-bad', over);
+    bar.style.width = `${Math.max(0, Math.min(1, ms / (phase().seconds * 1000))) * 100}%`;
+    if (over && !rang) {
+      rang = true;
+      ring();
+      status.textContent = `Time. ${phase().name} is over.`;
+    }
+  };
+
+  const label = () => {
+    startButton.textContent = running ? 'Pause' : left < phase().seconds * 1000 ? 'Resume' : 'Start';
+  };
+
+  const run = (on: boolean) => {
+    // The clock follows a finishing time rather than counting ticks, so it stays
+    // right when the browser slows down a tab in the background.
+    if (on && !running) deadline = Date.now() + left;
+    if (!on && running) left = deadline - Date.now();
+    running = on;
+    window.clearInterval(ticker);
+    if (on) ticker = window.setInterval(paint, 200);
+    label();
+    paint();
+    keepAwake(on);
+  };
+
+  const load = (to: number) => {
+    run(false);
+    index = to;
+    left = phase().seconds * 1000;
+    rang = false;
+    phaseName.textContent = phase().name;
+    position.textContent = `Speech ${index + 1} of ${format.phases.length}, ${format.name}`;
+    nextButton.toggleAttribute('disabled', index === format.phases.length - 1);
+    phaseList.replaceChildren(
+      ...format.phases.map((p, i) => {
+        const item = document.createElement('li');
+        const [name, time] = [document.createElement('span'), document.createElement('span')];
+        item.className = `flex items-baseline justify-between gap-md py-sm text-body ${
+          i === index ? 'text-ink font-semibold' : i < index ? 'text-ink-muted-48 line-through' : 'text-ink-muted-80'
+        }`;
+        if (i === index) item.setAttribute('aria-current', 'step');
+        time.className = 'tabular-nums';
+        name.textContent = p.name;
+        time.textContent = countdown(p.seconds * 1000);
+        item.append(name, time);
+        return item;
+      }),
+    );
+    label();
+    paint();
+  };
+
+  const choose = (slug: string) => {
+    format = formats.find((f) => f.slug === slug) ?? formats[0];
+    formatList.querySelectorAll<HTMLButtonElement>('button').forEach((b) =>
+      b.setAttribute('aria-pressed', String(b.dataset.format === format.slug)),
+    );
+    memory.set('timer-format', format.slug);
+    load(0);
+  };
+
+  const next = () => {
+    if (index >= format.phases.length - 1) return;
+    const wasRunning = running;
+    load(index + 1);
+    if (wasRunning) run(true);
+  };
+
+  // Stops a phone from going to sleep in the middle of a speech.
+  let wake: WakeLockSentinel | null = null;
+  const keepAwake = async (on: boolean) => {
+    try {
+      if (on && !wake) wake = await navigator.wakeLock?.request('screen');
+      else if (!on && wake) {
+        await wake.release();
+        wake = null;
+      }
+    } catch {
+      wake = null;
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    wake = null;
+    if (document.visibilityState === 'visible' && running) keepAwake(true);
+  });
+
+  startButton.addEventListener('click', () => run(!running));
+  nextButton.addEventListener('click', next);
+  resetButton.addEventListener('click', () => load(0));
+  formatList.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-format]');
+    if (button?.dataset.format) choose(button.dataset.format);
+  });
+  // After a mouse press, give the keyboard back to the shortcuts below.
+  el('timer').addEventListener('click', (event) => {
+    if (event.detail > 0) (event.target as HTMLElement).closest('button')?.blur();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target as HTMLElement;
+    if (target.closest('input, textarea, select, [contenteditable]')) return;
+    const pressed = event.key.toLowerCase();
+    if (pressed === ' ') {
+      // A focused button or link keeps its own Space.
+      if (target.closest('button, a, summary')) return;
+      event.preventDefault();
+      run(!running);
+    } else if (pressed === 'n') next();
+    else if (pressed === 'r') load(0);
+  });
+
+  choose(memory.get('timer-format', formats[0].slug));
+</script>

@@ -1,89 +1,57 @@
 ---
 import Base from '../layouts/Base.astro';
-import DiscordInvite from '../components/DiscordInvite.astro';
-import ArrowLink from '../components/ArrowLink.astro';
-import { stages } from '../data/site';
-
-const judging = [
-  { title: 'Argument', body: 'Is the claim stated clearly, and does the reasoning actually support it?' },
-  { title: 'Evidence', body: 'Are sources given where they are needed, and do they say what the speaker says they say?' },
-  { title: 'Clash', body: 'Did the speaker answer the case in front of them, or the case they wished for?' },
-  { title: 'Delivery', body: 'Structure and clarity. Confidence on its own earns nothing.' },
-];
+import PageHead from '../components/PageHead.astro';
+import { stages, votingQuestions } from '../data/site';
 ---
 
 <Base
-  title="How it works"
-  description="How a debate runs in the Debate community: motion, sides, timed rounds, a floor vote, adjudication and written feedback."
+  title="How a round runs"
+  description="How a debate runs in our community, step by step: the motion, the two sides, timed speeches, the audience vote, and the result."
 >
-  <section class="px-lg pb-xxl pt-section">
-    <div class="mx-auto max-w-[1024px]">
-      <h1 class="max-w-[20ch] text-display-md sm:text-display-lg lg:text-hero-display">
-        From a question to a verdict.
-      </h1>
-      <p class="mt-6 max-w-[56ch] text-lead-airy text-ink-muted-80">
-        A round has the same six parts every time. You can follow one from the audience
-        before you ever speak in one.
-      </p>
-    </div>
-  </section>
+  <PageHead title="From a question to a result.">
+    <p>Every round has the same shape. You can follow one from the audience before you ever speak in one.</p>
+  </PageHead>
 
-  <section class="px-lg pb-section">
-    <ol class="mx-auto max-w-[1024px] space-y-4">
-      {stages.map((s, i) => (
-        <li class="reveal grid gap-6 rounded-lg bg-canvas-parchment p-xl sm:grid-cols-[auto_1fr] sm:p-10">
-          <span class="text-display-lg tabular-nums text-hairline">
-            {String(i + 1).padStart(2, '0')}
-          </span>
-          <div>
-            <h2 class="text-display-md">{s.title}</h2>
-            <p class="mt-3 max-w-[58ch] text-body text-ink-muted-80">{s.body}</p>
-          </div>
+  <section class="wrap pb-section" aria-label="The steps">
+    <ol class="border-b border-hairline">
+      {stages.map((stage, index) => (
+        <li class="grid grid-cols-[2.5rem_1fr] gap-x-md border-t border-hairline py-lg sm:grid-cols-[5rem_1fr] md:grid-cols-[5rem_14rem_1fr] md:items-baseline">
+          <span class="text-display-md tabular-nums text-ink-muted-48">{index + 1}</span>
+          <h2 class="text-display-md text-ink">{stage.title}</h2>
+          <p class="max-w-copy text-body text-ink-muted-80 max-md:col-start-2 max-md:mt-xs">{stage.body}</p>
         </li>
       ))}
     </ol>
   </section>
 
-  <section class="bg-surface-tile-1 px-lg py-section text-on-dark sm:py-32">
-    <div class="mx-auto max-w-[1024px]">
-      <h2 class="reveal max-w-[20ch] text-display-md sm:text-display-lg">
-        Judged on a rubric, not on nerve.
-      </h2>
-      <p class="reveal mt-5 max-w-[56ch] text-lead-airy text-body-muted">
-        Adjudicators score the same four things in every round, and write down why.
-        Losing a round you argued well is worth more than winning one you did not.
-      </p>
-      <ul class="reveal mt-12 grid gap-px overflow-hidden rounded-lg bg-surface-tile-3 sm:grid-cols-2">
-        {judging.map((j) => (
-          <li class="bg-surface-tile-1 p-xl">
-            <p class="text-body-strong">{j.title}</p>
-            <p class="mt-2 text-caption text-body-muted">{j.body}</p>
-          </li>
+  <section class="bg-canvas-parchment" aria-labelledby="voting">
+    <div class="wrap grid gap-xl py-section lg:grid-cols-[1fr_1.6fr] lg:gap-section">
+      <div>
+        <h2 id="voting" class="max-w-[14ch] text-display-lg">Four questions before you vote.</h2>
+        <p class="mt-md max-w-copy text-lead text-ink-muted-80">
+          Vote for the side that argued better, even if you disagree with it. That’s the whole point of the vote.
+        </p>
+      </div>
+      <dl class="grid gap-x-xl gap-y-lg sm:grid-cols-2">
+        {votingQuestions.map((question) => (
+          <div class="border-t border-ink pt-md">
+            <dt class="text-tagline text-ink">{question.title}</dt>
+            <dd class="mt-xxs text-body text-ink-muted-80">{question.body}</dd>
+          </div>
         ))}
-      </ul>
+      </dl>
     </div>
   </section>
 
-  <section class="px-lg py-section">
-    <div class="mx-auto grid max-w-[1024px] gap-10 lg:grid-cols-2 lg:gap-16">
-      <div class="reveal">
-        <h2 class="text-display-md">Practice before you compete</h2>
-        <p class="mt-4 text-body text-ink-muted-80">
-          Rebuttal drills, solo prompts, and practice partners for people who want reps
-          without a result attached. Rooms are available for one person to rehearse a speech alone.
-        </p>
-      </div>
-      <div class="reveal">
-        <h2 class="text-display-md">Then read it back</h2>
-        <p class="mt-4 text-body text-ink-muted-80">
-          Finished rounds are archived with their ballots, so you can see how an argument
-          landed months later — including the ones you got wrong.
-        </p>
-      </div>
-    </div>
-    <div class="mx-auto mt-12 max-w-[1024px]">
-      <ArrowLink href="/getting-started">Getting started</ArrowLink>
+  <section class="wrap py-section" aria-labelledby="practise">
+    <h2 id="practise" class="text-display-lg">Practise first, if you like.</h2>
+    <p class="mt-md max-w-copy text-lead text-ink-muted-80">
+      The server has practice rooms for rehearsing alone or with a partner. On this site you can draw a motion, run the
+      rebuttal drill, or time a speech.
+    </p>
+    <div class="mt-lg flex flex-wrap gap-sm">
+      <a href="/playground" class="control control-primary">Open the playground</a>
+      <a href="/formats" class="control control-ghost">Compare the formats</a>
     </div>
   </section>
-  <DiscordInvite tone="parchment" />
 </Base>

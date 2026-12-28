@@ -1,26 +1,107 @@
-/* Debate brand layer.
-   Sampled from the community crest: navy #001948, ivory #fef9e3.
-   DESIGN.md keeps its structure, type scale, spacing and component grammar;
-   only the single accent and the surface colours are re-pointed at the brand.
-   Every ramp step below holds the crest navy's hue (219deg) and saturation. */
+/* Debate brand layer. Loads after design-tokens.css and re-points the tokens
+   this project changes. The crest is the source: navy #001948, ivory #fef9e3.
+   Contrast figures are WCAG ratios measured against the surface named. */
 @theme {
+  /* Served from this site, so nobody is sent to a font host. The second entry is
+     Arial resized to Inter's shape: text does not jump when Inter arrives. */
+  --font-inter: "Inter Variable", "Inter Fallback", system-ui, sans-serif;
+
   /* The crest, exactly as supplied */
   --color-brand: #001948;
   --color-brand-ivory: #fef9e3;
 
-  /* The one interactive colour. 11.3:1 on white; the brand navy itself is too
-     close to body ink to read as a link. */
+  /* The one interactive colour: the crest navy, one step lighter. 11.3 on white */
   --color-primary: #00328f;
   --color-primary-focus: #0040b8;
-  --color-primary-on-dark: #669bff; /* 6.2:1 on the navy tile */
+  --color-primary-on-dark: #8fb4ff; /* 8.1 on navy */
+  --color-on-primary: #ffffff;
 
-  /* Dark tiles carry the brand navy in place of Apple's neutral greys */
+  /* Text, tinted toward the crest navy instead of neutral grey */
+  --color-ink: #071536;
+  --color-ink-muted-80: #3b4560; /* 9.6 on white */
+  --color-ink-muted-48: #5d6780; /* 5.7 on white, 5.3 on the band */
+  --color-body-muted: #c3cce0; /* 10.7 on navy */
+
+  /* Surfaces */
+  --color-canvas-parchment: #f5f7fb;
   --color-surface-tile-1: #001948;
-  --color-surface-tile-2: #00205c;
-  --color-surface-tile-3: #00112f;
+  --color-surface-tile-2: #0a2559;
+  --color-surface-tile-3: #17336b;
+  --color-hairline: #dfe4ee;
+  --color-divider-soft: #e9edf5;
+  --color-outline: #b4bfd4; /* around anything you can press or type in */
 
-  /* Alternating light bands take the crest's ivory instead of cool parchment */
-  --color-canvas-parchment: #fdfaee;
-  --color-hairline: #e6e1d4;
-  --color-divider-soft: #f3efe4;
+  /* The two benches. Ivory speaks for, navy speaks against, as on the crest.
+     These appear only where there really are two sides. */
+  --color-bench-for: #fef9e3;
+  --color-bench-for-ink: #071536;
+  --color-bench-for-muted: #4a4a3f;
+  --color-bench-for-rule: #ebe2bd;
+  --color-bench-against: #001948;
+  --color-bench-against-ink: #ffffff;
+  --color-bench-against-muted: #c3cce0;
+  --color-bench-against-rule: #23407c;
+
+  /* The same two sides, for thin marks such as timing bars */
+  --color-mark-for: #fef9e3;
+  --color-mark-against: #001948;
+  --color-mark-both: #c9d2e4;
+  --color-mark-line: #5d6780;
+
+  /* State colours, used with words and never on their own */
+  --color-live: #1a7f4b;
+  --color-live-on-navy: #4cc38a;
+  --color-primary-on-navy: #a5c4ff; /* links and icons on navy, either theme */
+  --color-good: #1a7f4b;
+  --color-bad: #b3261e;
+
+  /* Type. Sizes scale with the screen, so one class works at every width. */
+  --text-hero-display: clamp(2.375rem, 1.35rem + 4.2vw, 4rem);
+  --text-hero-display--line-height: 1.05;
+  --text-hero-display--letter-spacing: -0.028em;
+  --text-hero-display--font-weight: 650;
+  --text-display-lg: clamp(1.75rem, 1.3rem + 1.9vw, 2.5rem);
+  --text-display-lg--line-height: 1.12;
+  --text-display-lg--letter-spacing: -0.022em;
+  --text-display-lg--font-weight: 650;
+  --text-display-md: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+  --text-display-md--line-height: 1.22;
+  --text-display-md--letter-spacing: -0.018em;
+  --text-display-md--font-weight: 620;
+  --text-lead: clamp(1.125rem, 1.06rem + 0.3vw, 1.3125rem);
+  --text-lead--line-height: 1.5;
+  --text-lead--letter-spacing: -0.012em;
+  --text-lead--font-weight: 400;
+  --text-tagline: 1.25rem;
+  --text-tagline--line-height: 1.3;
+  --text-tagline--letter-spacing: -0.015em;
+  --text-tagline--font-weight: 620;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.55;
+  --text-body--letter-spacing: -0.011em;
+  --text-body-strong: 1.0625rem;
+  --text-body-strong--line-height: 1.4;
+  --text-body-strong--letter-spacing: -0.012em;
+  --text-body-strong--font-weight: 620;
+  --text-caption: 0.9375rem;
+  --text-caption--line-height: 1.55;
+  --text-caption--letter-spacing: -0.006em;
+  --text-caption-strong: 0.9375rem;
+  --text-caption-strong--line-height: 1.45;
+  --text-caption-strong--letter-spacing: -0.008em;
+  --text-caption-strong--font-weight: 620;
+  --text-fine-print: 0.8125rem;
+  --text-fine-print--line-height: 1.55;
+  --text-fine-print--letter-spacing: 0;
+  --text-nav-link: 0.875rem;
+  --text-nav-link--line-height: 1.4;
+  --text-nav-link--letter-spacing: -0.006em;
+
+  /* Rhythm */
+  --spacing-section: clamp(3.5rem, 2.4rem + 4.6vw, 6.5rem);
+  --spacing-gutter: clamp(1.25rem, 0.9rem + 1.5vw, 1.75rem);
+  --spacing-tap: 2.75rem;
+  --spacing-header: 3.5rem;
+  --container-page: 70rem;
+  --container-copy: 40rem;
 }

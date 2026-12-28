@@ -1,0 +1,130 @@
+---
+/* One day of news, exactly as the channel carried it: every story, grouped by
+   subject, each with links to the reports it came from. */
+import type { Digest } from '../lib/discord';
+import { longDate, shortDate } from '../lib/dates';
+import { joinPath } from '../data/site';
+
+interface Props {
+  digest: Digest;
+  days: string[];
+  latest: string;
+}
+const { digest, days, latest } = Astro.props;
+const dayHref = (date: string) => (date === latest ? '/news' : `/news/${date}`);
+---
+
+<header class="wrap pb-xl pt-section">
+  <h1 class="text-display-lg text-ink sm:text-hero-display">News</h1>
+  <p class="mt-md max-w-copy text-lead text-ink-muted-80">
+    <time datetime={digest.date} class="text-ink">{longDate(digest.date)}</time>. {digest.storyCount} stories across {digest.sections.length} subjects,
+    as posted in the news channel on our Discord.
+  </p>
+  <p class="mt-sm max-w-copy text-caption text-ink-muted-48">
+    The summaries are written automatically from the linked reports. Open the report before you quote one.
+  </p>
+  {days.length > 1 && (
+    <nav class="mt-lg flex flex-wrap gap-xs" aria-label="Other days">
+      {days.map((day) => (
+        <a href={dayHref(day)} class="chip" aria-current={day === digest.date ? 'page' : undefined}>
+          <time datetime={day}>{shortDate(day)}</time>
+        </a>
+      ))}
+    </nav>
+  )}
+</header>
+
+<div class="wrap pb-section lg:grid lg:grid-cols-[13.5rem_1fr] lg:gap-xxl">
+  <nav
+    class="z-10 max-lg:sticky max-lg:top-header max-lg:-mx-gutter max-lg:border-y max-lg:border-hairline max-lg:bg-canvas"
+    aria-label="Subjects"
+    data-subject-nav
+  >
+    <ul
+      class="flex gap-xs max-lg:overflow-x-auto max-lg:px-gutter max-lg:py-xs lg:sticky lg:top-[calc(var(--spacing-header)+1.5rem)] lg:flex-col lg:gap-0 lg:border-l lg:border-hairline"
+      data-subject-list
+    >
+      {digest.sections.map((section) => (
+        <li class="shrink-0">
+          <a
+            href={`#${section.slug}`}
+            class="flex items-baseline justify-between gap-sm whitespace-nowrap text-caption text-ink-muted-80 transition-colors hover:text-primary max-lg:chip lg:-ml-px lg:border-l-2 lg:border-transparent lg:py-[0.4rem] lg:pl-md aria-[current=true]:text-ink lg:aria-[current=true]:border-primary lg:aria-[current=true]:text-primary"
+          >
+            {section.name}
+            <span class="tabular-nums text-ink-muted-48 max-lg:hidden">{section.stories.length}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <div class="max-lg:mt-xl">
+    {digest.sections.map((section) => (
+      <section id={section.slug} class="scroll-mt-[3rem] border-t border-ink pb-xxl pt-md lg:scroll-mt-0" data-subject>
+        <h2 class="text-tagline text-primary">{section.name}</h2>
+        <div class="mt-sm grid gap-x-xl gap-y-xl md:grid-cols-2">
+          {section.stories.map((story, index) => (
+            <article class:list={[index === 0 && 'md:col-span-2']}>
+              <h3 class:list={['text-ink', index === 0 ? 'max-w-[32ch] text-display-md' : 'text-tagline']}>{story.title}</h3>
+              <p class="mt-xs max-w-copy text-body text-ink-muted-80">{story.body}</p>
+              {story.links.length > 0 && (
+                <p class="mt-sm flex flex-wrap gap-x-md gap-y-xxs text-caption">
+                  {story.links.map((link) => (
+                    <a href={link.url} target="_blank" rel="noopener" class="textlink">
+                      {link.name}<span class="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  ))}
+                </p>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
+    ))}
+    <p class="border-t border-ink pt-md text-body text-ink-muted-80">
+      Something here worth arguing about? <a href={joinPath} rel="nofollow" class="textlink">Take it to the server</a>, or
+      <a href="/playground/rebuttal" class="textlink">warm up on a rebuttal</a> first.
+    </p>
+  </div>
+</div>
+
+<script>
+  // Marks the subject being read in the list beside it.
+  const links = new Map(
+    [...document.querySelectorAll<HTMLAnchorElement>('[data-subject-nav] a')].map((a) => [a.hash.slice(1), a]),
+  );
+  const list = document.querySelector<HTMLElement>('[data-subject-list]');
+  const sections = [...document.querySelectorAll<HTMLElement>('[data-subject]')];
+  let current = '';
+
+  const mark = () => {
+    const line = window.innerHeight * 0.35;
+    const reading = sections.filter((s) => s.getBoundingClientRect().top <= line).at(-1) ?? sections[0];
+    if (!reading || reading.id === current) return;
+    current = reading.id;
+    links.forEach((link, id) => {
+      if (id === current) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    });
+    // On a phone the list scrolls sideways, so keep the marked one in view.
+    const link = links.get(current);
+    if (list && link && list.scrollWidth > list.clientWidth) {
+      list.scrollTo({ left: link.offsetLeft - list.clientWidth / 2 + link.offsetWidth / 2, behavior: 'smooth' });
+    }
+  };
+
+  let queued = false;
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        mark();
+      });
+    },
+    { passive: true },
+  );
+  mark();
+</script>

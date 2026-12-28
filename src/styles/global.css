@@ -1,16 +1,27 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 @import "./design-tokens.css";
 @import "./brand.css";
 @import "./theme-dark.css";
 
-/* Tokens come from DESIGN.md (Apple). Use the token utilities — bg-canvas-parchment,
-   text-display-lg, rounded-lg, py-section — rather than raw hex, px or font values. */
+/* Use the token utilities (bg-canvas-parchment, text-display-lg, rounded-lg,
+   py-section) rather than raw hex, px or font values. */
+
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial");
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+  size-adjust: 107.12%;
+}
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--spacing-header) + 1.5rem);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
@@ -20,12 +31,26 @@
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
     letter-spacing: var(--text-body--letter-spacing);
-    /* Approximates SF Pro's single-storey "a" when Inter is the active face. */
-    font-feature-settings: "ss03";
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button,
+  summary {
+    cursor: pointer;
   }
 
   ::selection {
-    background-color: #d8e9ff;
+    background-color: color-mix(in srgb, var(--color-primary) 26%, transparent);
   }
 
   :focus-visible {
@@ -34,38 +59,153 @@
     border-radius: var(--radius-xs);
   }
 
+  /* Text that receives focus from a script, so that screen readers read it out. */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  /* Smooth only for links pressed on the page itself. Arriving from another page
+     goes straight to the spot. */
+  @media (prefers-reduced-motion: no-preference) {
+    html:focus-within {
+      scroll-behavior: smooth;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       animation-duration: 0.001ms !important;
       transition-duration: 0.001ms !important;
     }
   }
 }
 
-/* Lead paragraphs are set for a wide column. On a phone they eat the screen
-   before any content shows, so they step down a size. Unlayered, so it wins
-   over the utility without needing !important. */
-@media (max-width: 640px) {
-  .text-lead-airy {
-    font-size: 19px;
-    line-height: 1.52;
+/* Tools that need script stay out of the way when there is none. */
+html:not(.js) [data-needs-js] {
+  display: none !important;
+}
+
+/* The page column: every section lines up on the same two edges. */
+@utility wrap {
+  width: 100%;
+  max-width: calc(var(--container-page) + 2 * var(--spacing-gutter));
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+/* Controls share one height, so a row of them always lines up and every one
+   of them is big enough to press on a phone. */
+@utility control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  min-height: var(--spacing-tap);
+  padding: 0.5rem 1.25rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-size: var(--text-body);
+  line-height: 1.3;
+  letter-spacing: var(--text-body--letter-spacing);
+  text-align: center;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+  &:active {
+    transform: scale(0.97);
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
   }
 }
 
-@layer utilities {
-  /* Sections settle into place as they enter the viewport. */
-  .reveal {
-    opacity: 0;
-    transform: translateY(18px);
-    transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+@utility control-small {
+  min-height: 2.375rem;
+  padding: 0.3rem 1rem;
+  font-size: var(--text-caption);
+  @media (pointer: coarse) {
+    min-height: var(--spacing-tap);
   }
-  .reveal.is-visible {
-    opacity: 1;
-    transform: none;
+}
+
+@utility control-primary {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  &:hover {
+    background-color: var(--color-primary-focus);
   }
-  @media (prefers-reduced-motion: reduce) {
-    .reveal { opacity: 1; transform: none; }
+}
+
+@utility control-ghost {
+  border-color: var(--color-outline);
+  color: var(--color-ink);
+  &:hover {
+    border-color: var(--color-primary);
+  }
+}
+
+@utility control-on-navy {
+  background-color: var(--color-on-dark);
+  color: var(--color-bench-against);
+  &:hover {
+    background-color: var(--color-brand-ivory);
+  }
+}
+
+@utility chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-outline);
+  font-size: var(--text-caption);
+  line-height: 1.35;
+  color: var(--color-ink-muted-80);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+  &:is(a, button):not([aria-pressed="true"], [aria-current]):hover {
+    border-color: var(--color-primary);
+    color: var(--color-ink);
+  }
+  &:is([aria-pressed="true"], [aria-current="true"], [aria-current="page"]) {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+}
+
+@utility field {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-outline);
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font: inherit;
+  letter-spacing: inherit;
+  &::placeholder {
+    color: var(--color-ink-muted-48);
+  }
+  &:focus-visible {
+    border-radius: var(--radius-md);
+    outline-offset: 0;
+  }
+}
+
+@utility textlink {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  &:hover {
+    text-decoration-color: currentColor;
   }
 }

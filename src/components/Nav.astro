@@ -1,80 +1,75 @@
 ---
+import Icon from './Icon.astro';
+import JoinButton from './JoinButton.astro';
 import Logo from './Logo.astro';
 import ThemeToggle from './ThemeToggle.astro';
-import { discord } from '../data/site';
+import { mainLinks, moreLinks } from '../data/site';
 
-/* {component.global-nav} from DESIGN.md, re-surfaced in white per the brand:
-   44px, hairline bottom rule, crest at full colour. */
-const links = [
-  { href: '/topic', label: 'Topic of the day' },
-  { href: '/timer', label: 'Timer' },
-  { href: '/formats', label: 'Formats' },
-  { href: '/how-it-works', label: 'How it works' },
-  { href: '/community', label: 'Community' },
-  { href: '/standards', label: 'Standards' },
-];
-const { pathname } = Astro.url;
-const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
 ---
 
-<header class="sticky top-0 z-50 border-b border-hairline bg-canvas">
-  <nav class="mx-auto flex h-[44px] max-w-[1120px] items-center gap-lg px-lg" aria-label="Primary">
-    <a href="/" class="flex shrink-0 items-center gap-xs text-caption-strong text-brand">
-      <Logo height={26} alt="Debate" />
+<header class="sticky top-0 z-40 border-b border-hairline bg-canvas">
+  <nav class="wrap flex h-header items-center gap-sm" aria-label="Main">
+    <a href="/" class="flex min-h-tap shrink-0 items-center gap-xs text-body-strong text-brand">
+      <Logo height={30} />
       Debate
     </a>
 
     <ul class="ml-auto hidden items-center gap-lg lg:flex">
-      {links.map((l) => (
+      {mainLinks.map((link) => (
         <li>
           <a
-            href={l.href}
-            aria-current={isCurrent(l.href) ? 'page' : undefined}
-            class={`whitespace-nowrap text-nav-link transition-colors ${
-              isCurrent(l.href) ? 'text-brand' : 'text-ink-muted-80 hover:text-brand'
-            }`}
+            href={link.href}
+            aria-current={isCurrent(link.href) ? 'page' : undefined}
+            class="flex h-header items-center border-b-2 border-transparent pt-[2px] text-nav-link text-ink-muted-80 transition-colors hover:text-ink aria-[current=page]:border-primary aria-[current=page]:text-ink"
           >
-            {l.label}
+            {link.label}
           </a>
         </li>
       ))}
     </ul>
 
-    <div class="ml-auto flex items-center gap-sm lg:ml-lg">
-      <a
-        href={discord.inviteUrl}
-        class="inline-flex items-center gap-xxs rounded-pill bg-primary px-sm py-xxs text-fine-print leading-[1.6] text-on-primary transition-transform active:scale-95"
-      >
-        <svg width="14" height="11" viewBox="0 0 20 15" fill="currentColor" aria-hidden="true">
-          <path d="M16.9 1.3A16.3 16.3 0 0 0 12.9 0l-.2.4a15 15 0 0 1 3.6 1.2 12.6 12.6 0 0 0-10.6 0A15 15 0 0 1 9.3.4L9.1 0a16.3 16.3 0 0 0-4 1.3C2.5 5.2 1.8 9 2.1 12.7a16.4 16.4 0 0 0 5 2.3l.6-1a10.7 10.7 0 0 1-1.7-.8l.4-.3a11.7 11.7 0 0 0 9.9 0l.4.3a10.7 10.7 0 0 1-1.7.8l.6 1a16.4 16.4 0 0 0 5-2.3c.4-4.3-.7-8.1-3.7-11.4ZM7.4 10.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm5.2 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z" />
-        </svg>
-        <span class="hidden sm:inline">Discord</span>
-      </a>
-
+    <div class="-mr-sm ml-auto flex items-center gap-xxs lg:ml-sm">
+      <JoinButton small>
+        <span class="sm:hidden">Join</span>
+        <span class="hidden sm:inline">Join the community</span>
+      </JoinButton>
       <ThemeToggle />
 
-      <details class="relative lg:hidden">
-        <summary class="flex cursor-pointer list-none items-center text-ink-muted-80 marker:hidden">
-          <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">
-            <path d="M0 1h16M0 6h16M0 11h16" stroke="currentColor" stroke-width="1.4" />
-          </svg>
+      <details class="relative lg:hidden" id="site-menu">
+        <summary class="flex h-tap w-tap list-none items-center justify-center rounded-pill text-ink-muted-80 [&::-webkit-details-marker]:hidden">
+          <Icon name="menu" />
           <span class="sr-only">Menu</span>
         </summary>
-        <ul class="absolute right-0 top-[26px] w-[220px] rounded-lg border border-hairline bg-canvas p-xs">
-          {links.map((l) => (
+        <ul class="absolute right-0 top-full mt-xs w-[15rem] rounded-lg border border-hairline bg-canvas p-xs shadow-[0_12px_32px_-12px_var(--color-brand)]">
+          {[...mainLinks, ...moreLinks].map((link) => (
             <li>
-              <a href={l.href} class="block rounded-sm px-sm py-xs text-caption text-ink hover:bg-canvas-parchment">
-                {l.label}
+              <a
+                href={link.href}
+                aria-current={isCurrent(link.href) ? 'page' : undefined}
+                class="flex min-h-tap items-center rounded-sm px-sm text-body text-ink hover:bg-canvas-parchment aria-[current=page]:text-primary"
+              >
+                {link.label}
               </a>
             </li>
           ))}
-          <li>
-            <a href="/getting-started" class="block rounded-sm px-sm py-xs text-caption text-ink hover:bg-canvas-parchment">
-              Getting started
-            </a>
-          </li>
         </ul>
       </details>
     </div>
   </nav>
 </header>
+
+<script>
+  // The menu closes the way menus do: Escape, or a press anywhere else.
+  const menu = document.getElementById('site-menu') as HTMLDetailsElement | null;
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu?.open) {
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (menu?.open && !menu.contains(event.target as Node)) menu.open = false;
+  });
+</script>

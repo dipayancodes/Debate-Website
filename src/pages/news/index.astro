@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import JoinButton from '../../components/JoinButton.astro';
+import NewsView from '../../components/NewsView.astro';
+import PageHead from '../../components/PageHead.astro';
+import { shareFor } from '../../lib/cache-control';
+import { longDate } from '../../lib/dates';
+import { getNews } from '../../lib/discord';
+
+export const prerender = false;
+
+const { ok, items } = await getNews();
+const digest = items[0];
+shareFor(Astro.response.headers, ok);
+---
+
+<Base
+  title="News to argue about"
+  description={
+    digest
+      ? `${digest.storyCount} stories for ${longDate(digest.date)}, grouped by subject in plain English, each with links to the original reports.`
+      : 'The day\u2019s news grouped by subject, in plain English, with links to the original reports.'
+  }
+>
+  {digest ? (
+    <NewsView digest={digest} days={items.map((d) => d.date)} latest={digest.date} />
+  ) : (
+    <PageHead title="News">
+      <p>
+        Every day our Discord gets a round-up of the news in plain English: politics, law, science, sport and eleven more
+        subjects, each story with links to the original reports.
+      </p>
+      <div slot="after" class="mt-xl"><JoinButton>Read it on Discord</JoinButton></div>
+    </PageHead>
+  )}
+</Base>

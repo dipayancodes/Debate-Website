@@ -1,98 +1,58 @@
 ---
 import Base from '../layouts/Base.astro';
-import DiscordInvite from '../components/DiscordInvite.astro';
-import ArrowLink from '../components/ArrowLink.astro';
-import { allowed, actedOn } from '../data/site';
-
-const principles = [
-  { title: 'Argue the idea', body: 'Attack an argument as hard as you like. Attacking the person making it is the one thing that is never part of the round.' },
-  { title: 'Bring evidence', body: 'Back your claims. If someone asks for a source, give it. Nothing here runs on confidence alone.' },
-  { title: 'Argue in good faith', body: 'Answer what was actually said, not a version of it that is easier to beat. "Good point" is allowed.' },
-  { title: 'English first', body: 'So that everyone can follow every argument. Rooms are set aside for other languages.' },
-  { title: 'No promotion', body: 'No advertising other communities, in public or in private messages.' },
-  { title: 'Nothing private', body: 'No adult or illegal content, and never anyone\u2019s personal information.' },
-];
+import Icon from '../components/Icon.astro';
+import PageHead from '../components/PageHead.astro';
+import { actedOn, allowed, principles } from '../data/site';
 ---
 
 <Base
   title="Standards"
-  description="How the Debate community decides what is argued and what is acted on: intent first, people over words, and human review for anything uncertain."
+  description="What gets argued in the Debate community, what gets acted on, and the rules in short. Almost no subject is off limits. Attacks on real people are."
 >
-  <section class="px-lg pb-xxl pt-section">
-    <div class="mx-auto max-w-[1024px]">
-      <h1 class="max-w-[16ch] text-display-md sm:text-display-lg lg:text-hero-display">
-        Argue against the idea.
-      </h1>
-      <p class="mt-6 max-w-[58ch] text-lead-airy text-ink-muted-80">
-        A debating community cannot be policed on words alone, because the words are the
-        subject. What matters is what a message is trying to do, and to whom.
-      </p>
+  <PageHead title="Argue against the idea, never the person.">
+    <p>
+      A debating community can’t be run on banned words, because the words are often the subject. What matters is what a
+      message is trying to do, and to whom.
+    </p>
+  </PageHead>
+
+  <section class="wrap pb-section" aria-label="What is allowed and what is not">
+    <div class="grid gap-x-section gap-y-xl lg:grid-cols-2">
+      {[
+        { title: 'Always welcome', note: 'Ideas, however uncomfortable.', items: allowed, icon: 'check' as const, tone: 'text-good' },
+        { title: 'Acted on', note: 'Conduct aimed at a real person, and meant.', items: actedOn, icon: 'cross' as const, tone: 'text-bad' },
+      ].map((group) => (
+        <section class="border-t border-ink pt-md">
+          <h2 class="text-display-md text-ink">{group.title}</h2>
+          <p class="mt-xxs text-body text-ink-muted-48">{group.note}</p>
+          <ul class="mt-md divide-y divide-hairline">
+            {group.items.map((item) => (
+              <li class="flex gap-md py-md text-body text-ink-muted-80">
+                <Icon name={group.icon} class={`mt-[0.15em] ${group.tone}`} />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   </section>
 
-  <section class="px-lg pb-section">
-    <div class="mx-auto grid max-w-[1024px] gap-4 lg:grid-cols-2">
-      <div class="reveal rounded-lg border border-hairline p-xl sm:p-[40px]">
-        <h2 class="text-tagline">Always in bounds</h2>
-        <ul class="mt-6 space-y-4">
-          {allowed.map((a) => (
-            <li class="flex gap-3 text-caption text-ink-muted-80">
-              <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" class="mt-1.5 shrink-0 text-ink">
-                <path d="M2 7.5l3.5 3.5L12 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-              <span>{a}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div class="reveal rounded-lg bg-canvas-parchment p-xl sm:p-[40px]">
-        <h2 class="text-tagline">Acted on</h2>
-        <p class="mt-2 text-caption text-ink-muted-80">Conduct aimed at a specific real person, meant literally.</p>
-        <ul class="mt-6 space-y-4">
-          {actedOn.map((a) => (
-            <li class="flex gap-3 text-caption text-ink-muted-80">
-              <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" class="mt-1.5 shrink-0 text-ink">
-                <path d="M3 3l8 8M11 3l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-              </svg>
-              <span>{a}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="bg-surface-tile-1 px-lg py-section text-center text-on-dark sm:py-32">
-    <p class="reveal mx-auto max-w-[24ch] text-display-md sm:text-display-lg">
-      If nobody here is being attacked, nothing happens.
-    </p>
-    <p class="reveal mx-auto mt-6 max-w-[54ch] text-lead-airy text-body-muted">
-      And anything uncertain goes to a person, not a rule. Moderation would rather ask
-      than guess, and decisions genuinely do get overturned on appeal.
-    </p>
-  </section>
-
-  <section class="px-lg py-section">
-    <div class="mx-auto max-w-[1024px]">
-      <h2 class="reveal text-display-md sm:text-display-lg">
-        The rules, in short.
-      </h2>
-      <ul class="reveal mt-12 grid gap-px overflow-hidden rounded-lg bg-hairline sm:grid-cols-2 lg:grid-cols-3">
-        {principles.map((p) => (
-          <li class="bg-canvas p-xl">
-            <p class="text-body-strong">{p.title}</p>
-            <p class="mt-2 text-caption text-ink-muted-80">{p.body}</p>
-          </li>
+  <section class="bg-canvas-parchment" aria-labelledby="rules">
+    <div class="wrap py-section">
+      <h2 id="rules" class="text-display-lg">The rules, in short</h2>
+      <dl class="mt-xl grid gap-x-xl gap-y-xl sm:grid-cols-2 lg:grid-cols-3">
+        {principles.map((principle) => (
+          <div class="border-t border-ink pt-md">
+            <dt class="text-tagline text-ink">{principle.title}</dt>
+            <dd class="mt-xxs text-body text-ink-muted-80">{principle.body}</dd>
+          </div>
         ))}
-      </ul>
-      <p class="reveal mt-10 max-w-[60ch] text-caption text-ink-muted-80">
-        Warnings expire on their own. Roles are saved while a member is muted and restored
-        afterwards. Every action is logged, explained privately to the member it affects,
-        and can be appealed.
+      </dl>
+      <p class="mt-xl max-w-copy text-body text-ink-muted-80">
+        The full rules are on the server. If you think a decision about you was wrong, you can appeal it there, and a
+        person will look at it.
       </p>
-      <ArrowLink href="/getting-started" class="reveal mt-xl">Getting started</ArrowLink>
     </div>
   </section>
-  <DiscordInvite tone="parchment" />
 </Base>

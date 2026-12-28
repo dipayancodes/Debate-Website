@@ -1,0 +1,26 @@
+---
+import type { Topic } from '../lib/discord';
+import { shortDate } from '../lib/dates';
+interface Props {
+  topics: Topic[];
+  heading?: string;
+}
+const { topics, heading = 'Earlier topics' } = Astro.props;
+---
+
+{topics.length > 0 && (
+  <section class="wrap py-section" aria-labelledby="earlier">
+    <h2 id="earlier" class="text-display-lg">{heading}</h2>
+    <ul class="mt-lg divide-y divide-hairline border-y border-hairline">
+      {topics.map((topic) => (
+        <li>
+          <a href={`/topic/${topic.date}`} class="group grid gap-x-lg py-md sm:grid-cols-[7rem_1fr_auto] sm:items-baseline">
+            <time datetime={topic.date} class="text-caption text-ink-muted-48">{shortDate(topic.date)}</time>
+            <span class="text-body-strong text-ink group-hover:text-primary">{topic.question}</span>
+            {topic.category && <span class="text-caption text-ink-muted-48">{topic.category}</span>}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}

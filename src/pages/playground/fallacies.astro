@@ -1,0 +1,192 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { fallacies, questions } from '../../data/fallacies';
+
+const ROUND = 10;
+---
+
+<Base
+  title="Spot the fallacy: a logical fallacy quiz"
+  description="Ten short arguments, one question each: what is wrong here? A free logical fallacy quiz with explanations, plus a guide to sixteen common fallacies and how to answer them."
+>
+  <PageHead title="Spot the fallacy">
+    <p>Ten short arguments. Say what’s wrong with each one. A few are perfectly good, so don’t assume the worst.</p>
+  </PageHead>
+
+  <section class="wrap pb-section" aria-label="Quiz" data-needs-js>
+    <div class="max-w-[52rem] rounded-lg border border-hairline p-lg sm:p-xl" data-quiz data-round={ROUND}>
+      <div data-playing>
+        <div class="flex items-baseline justify-between gap-md text-caption text-ink-muted-48">
+          <p data-progress>Question 1 of {ROUND}</p>
+          <p data-score>0 right</p>
+        </div>
+        <div class="mt-xs h-[0.375rem] overflow-hidden rounded-pill bg-divider-soft" aria-hidden="true">
+          <div class="h-full w-0 rounded-pill bg-primary transition-[width] duration-300" data-bar></div>
+        </div>
+        <blockquote class="mt-lg min-h-[7rem] text-display-md text-ink" data-argument tabindex="-1"></blockquote>
+        <div class="mt-lg grid gap-xs sm:grid-cols-2" role="group" aria-label="What is wrong with it?" data-options></div>
+        <div class="mt-lg border-t border-hairline pt-lg" data-feedback hidden>
+          <p class="text-tagline" data-verdict tabindex="-1"></p>
+          <p class="mt-xxs max-w-copy text-body text-ink-muted-80" data-why></p>
+          <button type="button" class="control control-primary mt-md" data-next>Next</button>
+        </div>
+      </div>
+      <div data-finished hidden>
+        <p class="text-caption text-ink-muted-48">Your score</p>
+        <p class="mt-xxs text-hero-display tabular-nums text-ink" data-result tabindex="-1"></p>
+        <p class="mt-sm max-w-copy text-body text-ink-muted-80" data-remark></p>
+        <div data-review hidden>
+          <h2 class="mt-lg text-tagline text-ink">Worth another look</h2>
+          <ul class="mt-xs flex flex-wrap gap-xs" data-missed></ul>
+        </div>
+        <div class="mt-lg flex flex-wrap gap-xs">
+          <button type="button" class="control control-primary" data-again>Play again</button>
+          <a href="/playground/rebuttal" class="control control-ghost">Try the rebuttal drill</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-t border-hairline" aria-labelledby="guide">
+    <div class="wrap py-section">
+      <h2 id="guide" class="text-display-lg">Sixteen fallacies, and how to answer them</h2>
+      <p class="mt-md max-w-copy text-lead text-ink-muted-80">
+        Naming a fallacy doesn’t win an argument, and a bad argument can still have a true conclusion. Say why the
+        reasoning fails, then make your own case.
+      </p>
+      <dl class="mt-xl grid gap-x-xxl gap-y-xl md:grid-cols-2">
+        {fallacies.map((f) => (
+          <div id={f.slug} class="border-t border-ink pt-md">
+            <dt class="text-tagline text-ink">{f.name}</dt>
+            <dd class="mt-xxs text-body text-ink-muted-80">{f.meaning}</dd>
+            <dd class="mt-sm text-body text-ink-muted-48">{f.example}</dd>
+            <dd class="mt-sm text-body text-ink-muted-80"><span class="text-body-strong text-ink">How to answer it.</span> {f.answer}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <script is:inline type="application/json" id="quiz-data" set:html={JSON.stringify({ questions, slugs: Object.fromEntries(fallacies.map((f) => [f.name, f.slug])) }).replace(/</g, '\\u003c')} />
+</Base>
+
+<script>
+  import type { Question } from '../../data/fallacies';
+  import { memory, shuffle } from '../../lib/browser';
+
+  const quiz = document.querySelector<HTMLElement>('[data-quiz]');
+  const source = document.getElementById('quiz-data');
+  if (quiz && source) {
+    const { questions, slugs } = JSON.parse(source.textContent ?? '{}') as { questions: Question[]; slugs: Record<string, string> };
+    const ROUND = Number(quiz.dataset.round);
+    const find = <T extends HTMLElement>(name: string) => quiz.querySelector<T>(`[data-${name}]`)!;
+    const [playing, finished, progress, score, bar, argument, options, feedback, verdict, why, next, result, remark, review, missedList] = [
+      'playing', 'finished', 'progress', 'score', 'bar', 'argument', 'options', 'feedback',
+      'verdict', 'why', 'next', 'result', 'remark', 'review', 'missed',
+    ].map((name) => find(name));
+
+    let round: Question[] = [];
+    let index = 0;
+    let right = 0;
+    let missed = new Set<string>();
+
+    // Two sound arguments in every round, so "No fallacy" is always worth considering.
+    const deal = () => {
+      const sound = shuffle(questions.filter((q) => q.answer === 'No fallacy')).slice(0, 2);
+      const flawed = shuffle(questions.filter((q) => q.answer !== 'No fallacy')).slice(0, ROUND - sound.length);
+      return shuffle([...sound, ...flawed]);
+    };
+
+    const show = (focus: boolean) => {
+      const question = round[index];
+      progress.textContent = `Question ${index + 1} of ${ROUND}`;
+      score.textContent = `${right} right`;
+      bar.style.width = `${(index / ROUND) * 100}%`;
+      argument.textContent = question.argument;
+      feedback.hidden = true;
+      const wrong = shuffle(question.others);
+      const names = question.answer === 'No fallacy' ? wrong : [...wrong.slice(0, 2), question.answer];
+      // "No fallacy" always sits last, so its position gives nothing away.
+      options.replaceChildren(
+        ...[...shuffle(names), 'No fallacy'].map((name) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className =
+            'min-h-tap rounded-md border border-outline px-md py-sm text-left text-body text-ink transition-colors enabled:hover:border-primary';
+          button.textContent = name;
+          button.dataset.name = name;
+          button.addEventListener('click', () => answer(name));
+          return button;
+        }),
+      );
+      if (focus) argument.focus();
+    };
+
+    const answer = (chosen: string) => {
+      const question = round[index];
+      const correct = chosen === question.answer;
+      if (correct) right++;
+      else if (slugs[question.answer]) missed.add(question.answer);
+      options.querySelectorAll<HTMLButtonElement>('button').forEach((button) => {
+        button.disabled = true;
+        if (button.dataset.name === question.answer) button.classList.add('ring-2', 'ring-good');
+        else if (button.dataset.name === chosen) button.classList.add('ring-2', 'ring-bad');
+        else button.classList.add('opacity-60');
+      });
+      verdict.textContent = correct ? `Right. ${question.answer}.` : `Not quite. It\u2019s ${question.answer === 'No fallacy' ? 'a fair argument' : question.answer.toLowerCase()}.`;
+      verdict.classList.toggle('text-good', correct);
+      verdict.classList.toggle('text-bad', !correct);
+      why.textContent = question.why;
+      next.textContent = index === ROUND - 1 ? 'See your score' : 'Next';
+      score.textContent = `${right} right`;
+      bar.style.width = `${((index + 1) / ROUND) * 100}%`;
+      feedback.hidden = false;
+      verdict.focus({ preventScroll: true });
+    };
+
+    const finish = () => {
+      const best = Math.max(memory.get<number>('quiz-best', 0), right);
+      memory.set('quiz-best', best);
+      playing.hidden = true;
+      finished.hidden = false;
+      result.textContent = `${right} / ${ROUND}`;
+      remark.textContent =
+        (right === ROUND ? 'A clean sheet. Try it on a live opponent.'
+        : right >= 8 ? 'Very good. Not much gets past you.'
+        : right >= 5 ? 'A solid round. The ones you missed are below.'
+        : 'These take practice. The guide below will help.') + (best > right ? ` Your best is ${best}.` : '');
+      review.hidden = missed.size === 0;
+      missedList.replaceChildren(
+        ...[...missed].map((name) => {
+          const item = document.createElement('li');
+          const link = document.createElement('a');
+          link.className = 'chip';
+          link.href = `#${slugs[name]}`;
+          link.textContent = name;
+          item.append(link);
+          return item;
+        }),
+      );
+      result.focus({ preventScroll: true });
+    };
+
+    const start = (focus: boolean) => {
+      round = deal();
+      index = 0;
+      right = 0;
+      missed = new Set();
+      finished.hidden = true;
+      playing.hidden = false;
+      show(focus);
+    };
+
+    next.addEventListener('click', () => {
+      index++;
+      if (index < ROUND) show(true);
+      else finish();
+    });
+    find('again').addEventListener('click', () => start(true));
+    start(false);
+  }
+</script>

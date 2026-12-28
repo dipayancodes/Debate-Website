@@ -1,0 +1,43 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import MotionPicker from '../../components/MotionPicker.astro';
+import PageHead from '../../components/PageHead.astro';
+import { tools } from '../../data/tools';
+---
+
+<Base
+  title="Debate playground"
+  description="Free debate exercises that run in your browser: draw a motion and a side, spot the fallacy, answer a claim against the clock, and time a full round."
+>
+  <PageHead title="Playground">
+    <p>Four short exercises for arguing better. No account, and nothing you write leaves your browser.</p>
+  </PageHead>
+
+  <section class="wrap pb-section" aria-label="Exercises">
+    <ul class="grid border-t border-hairline md:grid-cols-2">
+      {tools.map((tool, index) => (
+        <li class:list={['border-b border-hairline', index % 2 === 0 ? 'md:border-r md:pr-xl' : 'md:pl-xl']}>
+          <div class="flex h-full flex-col items-start py-xl">
+            <Icon name={tool.icon} class="text-display-lg text-primary" />
+            <h2 class="mt-md text-display-md text-ink">{tool.name}</h2>
+            <p class="mb-lg mt-xs max-w-[44ch] text-body text-ink-muted-80">{tool.body}</p>
+            <a href={tool.href} class="control control-ghost mt-auto">{tool.action}</a>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="bg-canvas-parchment" aria-labelledby="quick">
+    <div class="wrap grid items-center gap-xl py-section lg:grid-cols-[1fr_1.2fr] lg:gap-section">
+      <div>
+        <h2 id="quick" class="max-w-[16ch] text-display-lg">Got two minutes? Start here.</h2>
+        <p class="mt-md max-w-copy text-lead text-ink-muted-80">
+          You get a motion and a side. Say your case out loud until you run out of reasons, then switch sides and beat it.
+        </p>
+      </div>
+      <MotionPicker />
+    </div>
+  </section>
+</Base>

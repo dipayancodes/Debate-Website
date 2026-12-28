@@ -1,0 +1,46 @@
+---
+import Base from '../../layouts/Base.astro';
+import MotionPicker from '../../components/MotionPicker.astro';
+import PageHead from '../../components/PageHead.astro';
+import { levels, motionCount, motionSubjects } from '../../data/motions';
+---
+
+<Base
+  title={`${motionCount} debate topics for every level`}
+  description={`${motionCount} debate topics across fifteen subjects, from easy to hard. Draw one at random with a side to argue, or browse the full list.`}
+>
+  <PageHead title={`${motionCount} debate topics, and a way to pick one.`}>
+    <p>Draw a motion, get given a side, and argue it whether you agree or not.</p>
+  </PageHead>
+
+  <div class="wrap pb-section"><div class="max-w-[52rem]"><MotionPicker controls /></div></div>
+
+  <section class="border-t border-hairline" aria-labelledby="all-motions">
+    <div class="wrap py-section">
+      <h2 id="all-motions" class="text-display-lg">The full list</h2>
+      <p class="mt-md max-w-copy text-lead text-ink-muted-80">
+        In debating, a topic is called a motion, and it starts with “This house”. The people in the room are the house.
+      </p>
+      <nav class="mt-lg flex flex-wrap gap-xs" aria-label="Subjects">
+        {motionSubjects.map((subject) => <a href={`#${subject.slug}`} class="chip">{subject.name}</a>)}
+      </nav>
+      <div class="mt-xl grid gap-x-xxl gap-y-xl lg:grid-cols-2">
+        {motionSubjects.map((subject) => (
+          <section id={subject.slug} class="border-t border-ink pt-md">
+            <h3 class="text-display-md text-ink">{subject.name}</h3>
+            {levels.map((level) => (
+              <div class="mt-md">
+                <h4 class="text-caption text-ink-muted-48">{level.name}</h4>
+                <ul class="mt-xxs space-y-xs">
+                  {subject.motions.filter((m) => m.level === level.level).map((m) => (
+                    <li class="text-body text-ink-muted-80">{m.text}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </section>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>

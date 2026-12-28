@@ -1,55 +1,46 @@
 ---
 import Base from '../../layouts/Base.astro';
-import TopicBody from '../../components/TopicBody.astro';
-import DiscordInvite from '../../components/DiscordInvite.astro';
-import ArrowLink from '../../components/ArrowLink.astro';
-import { todaysTopic, archive, formatDate } from '../../data/topics';
+import EarlierTopics from '../../components/EarlierTopics.astro';
+import JoinButton from '../../components/JoinButton.astro';
+import PageHead from '../../components/PageHead.astro';
+import TakeASide from '../../components/TakeASide.astro';
+import TopicView from '../../components/TopicView.astro';
+import { shareFor } from '../../lib/cache-control';
+import { toIsoDay } from '../../lib/dates';
+import { getTopics } from '../../lib/discord';
+
+export const prerender = false;
+
+const { ok, items } = await getTopics();
+const [topic, ...earlier] = items;
+const label = topic?.date === toIsoDay(new Date()) ? 'Topic of the day' : 'Latest topic';
+shareFor(Astro.response.headers, ok);
 ---
 
 <Base
-  title="Topic of the day"
+  title={topic ? `Topic of the day: ${topic.question}` : 'Topic of the day'}
   description={
-    todaysTopic
-      ? `Today's debate motion: ${todaysTopic.motion} Background, the strongest case on both sides, and the terms worth knowing.`
-      : 'A new debate motion every day, with background and the strongest case on both sides.'
+    topic
+      ? `${topic.question} The case for, the case against, and the sources, so you can pick a side and argue it.`
+      : 'A new debate question every day, with the case for, the case against, and the sources.'
   }
 >
-  <section class="px-lg pb-xxl pt-section">
-    <div class="mx-auto max-w-[1024px]">
-      <p class="text-caption text-ink-muted-48">Topic of the day</p>
-      {todaysTopic ? (
-        <div class="mt-lg"><TopicBody topic={todaysTopic} heading="h1" /></div>
-      ) : (
-        <h1 class="mt-lg text-display-md">No motion posted yet.</h1>
-      )}
-    </div>
-  </section>
-
-  <DiscordInvite tone="navy" />
-
-  {archive.length > 0 && (
-    <section class="px-lg py-section">
-      <div class="mx-auto max-w-[1024px]">
-        <h2 class="text-display-md">Earlier motions</h2>
-        <p class="mt-lg max-w-[54ch] text-lead-airy text-ink-muted-80">
-          Every motion stays up, with its background and both cases intact.
-        </p>
-        <ul class="mt-xxl divide-y divide-hairline border-y border-hairline">
-          {archive.map((t) => (
-            <li>
-              <a href={`/topic/${t.slug}`} class="group grid gap-xxs py-lg sm:grid-cols-[180px_1fr] sm:gap-xl">
-                <span class="text-fine-print leading-[1.6] text-ink-muted-48">
-                  {formatDate(t.date)} · {t.subject}
-                </span>
-                <span class="max-w-[62ch] text-body text-ink transition-colors group-hover:text-primary">
-                  {t.motion}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-        <ArrowLink href="/formats" class="mt-xl">Pick a format and run it</ArrowLink>
+  {topic ? (
+    <>
+      <TopicView topic={topic} label={label} />
+      <TakeASide topic={topic} />
+      <EarlierTopics topics={earlier} />
+    </>
+  ) : (
+    <PageHead title="Topic of the day">
+      <p>
+        A new question goes up on the server every day at 00:00 UTC, with a short background, the best points on each
+        side, and links to check them.
+      </p>
+      <div slot="after" class="mt-xl flex flex-wrap gap-sm">
+        <JoinButton>Read today’s topic on Discord</JoinButton>
+        <a href="/playground/motions" class="control control-ghost">Draw a motion instead</a>
       </div>
-    </section>
+    </PageHead>
   )}
 </Base>

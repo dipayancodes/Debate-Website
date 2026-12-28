@@ -1,0 +1,217 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import JoinButton from '../../components/JoinButton.astro';
+import PageHead from '../../components/PageHead.astro';
+import { claims, moves } from '../../data/rebuttals';
+---
+
+<Base
+  title="Rebuttal drill"
+  description="Practise rebuttals against the clock. Read a claim, answer it in four moves, then compare your answer with two ways in. Free, and it runs in your browser."
+>
+  <PageHead title="Rebuttal drill">
+    <p>Somebody makes a claim. You have two minutes to answer it. Four short moves keep you honest.</p>
+  </PageHead>
+
+  <section class="wrap pb-section" aria-label="Drill" data-needs-js>
+    <div class="grid gap-xl lg:grid-cols-[1fr_1.2fr]" data-drill>
+      <div class="self-start rounded-lg bg-bench-against p-lg text-bench-against-ink sm:p-xl lg:sticky lg:top-[calc(var(--spacing-header)+1.5rem)]">
+        <p class="text-caption text-bench-against-muted" data-motion></p>
+        <blockquote class="mt-md text-display-md" data-claim tabindex="-1"></blockquote>
+        <p class="mt-lg border-t border-bench-against-rule pt-md text-body text-bench-against-muted">
+          <span class="text-bench-against-ink">Stuck?</span> <span data-nudge></span>
+        </p>
+      </div>
+
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <p class="text-display-lg tabular-nums text-ink" role="timer" data-clock>2:00</p>
+          <div class="flex flex-wrap gap-xs">
+            <button type="button" class="control control-primary" data-start><Icon name="clock" /> <span data-start-label>Start</span></button>
+            <button type="button" class="control control-ghost" data-skip>Another claim</button>
+          </div>
+        </div>
+        <form class="mt-lg space-y-md" data-answer>
+          {moves.map((move) => (
+            <label class="block">
+              <span class="text-body-strong text-ink">{move.label}</span>
+              <span class="text-caption text-ink-muted-48"> {move.hint}</span>
+              <textarea rows="2" class="field mt-xxs resize-y" data-move={move.key}></textarea>
+            </label>
+          ))}
+          <button type="submit" class="control control-primary">I’m done</button>
+        </form>
+
+        <div class="mt-xl border-t border-hairline pt-lg" data-review hidden>
+          <h2 class="text-display-md text-ink" tabindex="-1" data-review-title>How did it go?</h2>
+          <ul class="mt-md space-y-sm">
+            {[
+              'I put their point fairly. They would agree that\u2019s what they said.',
+              'I gave a reason, not just the opposite claim.',
+              'I said what it means for the motion.',
+            ].map((check) => (
+              <li>
+                <label class="flex cursor-pointer gap-sm text-body text-ink-muted-80">
+                  <input type="checkbox" class="mt-[0.3em] h-[1.1em] w-[1.1em] shrink-0 accent-primary" data-check />
+                  <span>{check}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <h3 class="mt-lg text-tagline text-ink">Two ways in</h3>
+          <ul class="mt-xs divide-y divide-hairline" data-answers></ul>
+          <div class="mt-lg flex flex-wrap gap-xs">
+            <button type="button" class="control control-primary" data-next>Next claim</button>
+            <button type="button" class="control control-ghost" data-copy>Copy my answer</button>
+          </div>
+          <p class="mt-lg max-w-copy text-body text-ink-muted-80">
+            It’s harder when the other person answers back. That’s what the practice rooms are for.
+          </p>
+          <JoinButton class="mt-md">Find a partner on Discord</JoinButton>
+        </div>
+        <p class="sr-only" aria-live="polite" data-status></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-t border-hairline" aria-labelledby="four-moves">
+    <div class="wrap grid gap-xl py-section lg:grid-cols-[1fr_1.4fr] lg:gap-section">
+      <div>
+        <h2 id="four-moves" class="text-display-lg">Four moves, in order</h2>
+        <p class="mt-md max-w-copy text-lead text-ink-muted-80">
+          Most weak rebuttals skip one of these. Usually it’s the first or the last.
+        </p>
+      </div>
+      <ol class="divide-y divide-hairline border-y border-hairline">
+        {[
+          ['They say', 'Repeat their point in a line they would accept. If you can\u2019t, you haven\u2019t understood it yet.'],
+          ['But', 'Say what is wrong with it: it isn\u2019t true, it doesn\u2019t follow, or it doesn\u2019t matter.'],
+          ['Because', 'Give the reason. One good one beats three quick ones.'],
+          ['So', 'Tell the audience what it does to the motion. They won\u2019t work it out for you.'],
+        ].map(([name, note], index) => (
+          <li class="grid grid-cols-[2.5rem_1fr] gap-md py-md">
+            <span class="text-display-md tabular-nums text-ink-muted-48">{index + 1}</span>
+            <span>
+              <span class="block text-tagline text-ink">{name}</span>
+              <span class="mt-xxs block text-body text-ink-muted-80">{note}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <script is:inline type="application/json" id="drill-data" set:html={JSON.stringify(claims).replace(/</g, '\\u003c')} />
+</Base>
+
+<script>
+  import type { Claim } from '../../data/rebuttals';
+  import { copyText, countdown, shuffle } from '../../lib/browser';
+
+  const drill = document.querySelector<HTMLElement>('[data-drill]');
+  const source = document.getElementById('drill-data');
+  if (drill && source) {
+    const LIMIT = 120_000;
+    const find = <T extends HTMLElement>(name: string) => drill.querySelector<T>(`[data-${name}]`)!;
+    const [motion, claimText, nudge, clock, startLabel, review, answers, status] = [
+      'motion', 'claim', 'nudge', 'clock', 'start-label', 'review', 'answers', 'status',
+    ].map((name) => find(name));
+    const form = find<HTMLFormElement>('answer');
+    const fields = [...drill.querySelectorAll<HTMLTextAreaElement>('[data-move]')];
+    const checks = [...drill.querySelectorAll<HTMLInputElement>('[data-check]')];
+
+    let queue = shuffle(JSON.parse(source.textContent ?? '[]') as Claim[]);
+    let position = 0;
+    let claim = queue[0];
+    let deadline = 0;
+    let ticking: number | undefined;
+    let announced = false;
+
+    const reset = () => {
+      window.clearInterval(ticking);
+      ticking = undefined;
+      announced = false;
+      clock.textContent = countdown(LIMIT);
+      clock.classList.remove('text-bad');
+      startLabel.textContent = 'Start';
+    };
+
+    const start = () => {
+      deadline = Date.now() + LIMIT;
+      startLabel.textContent = 'Stop';
+      const paint = () => {
+        const left = deadline - Date.now();
+        clock.textContent = countdown(left);
+        clock.classList.toggle('text-bad', left < 0);
+        if (left < 0 && !announced) {
+          announced = true;
+          status.textContent = 'Time. Finish your sentence.';
+        }
+      };
+      ticking = window.setInterval(paint, 200);
+      paint();
+      (fields.find((f) => !f.value) ?? fields[0]).focus();
+    };
+
+    const show = (focus: boolean) => {
+      claim = queue[position];
+      motion.textContent = claim.motion;
+      claimText.textContent = claim.claim;
+      nudge.textContent = claim.nudge;
+      review.hidden = true;
+      fields.forEach((f) => (f.value = ''));
+      checks.forEach((c) => (c.checked = false));
+      reset();
+      if (focus) claimText.focus();
+    };
+
+    const advance = () => {
+      position++;
+      if (position === queue.length) {
+        const last = claim;
+        // Reshuffled, without repeating the one just seen.
+        do queue = shuffle(queue); while (queue[0] === last);
+        position = 0;
+      }
+      show(true);
+    };
+
+    find('start').addEventListener('click', () => (ticking ? reset() : start()));
+    find('skip').addEventListener('click', () => {
+      if (fields.some((f) => f.value.trim()) && !window.confirm('Leave this claim? Your answer will be cleared.')) return;
+      advance();
+    });
+    find('next').addEventListener('click', advance);
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      // Stop the clock but leave the time showing.
+      window.clearInterval(ticking);
+      ticking = undefined;
+      startLabel.textContent = 'Start';
+      answers.replaceChildren(
+        ...claim.answers.map((text) => {
+          const item = document.createElement('li');
+          item.className = 'py-md text-body text-ink-muted-80';
+          const [lead, ...rest] = text.split(/(?<=\.) /);
+          const strong = document.createElement('span');
+          strong.className = 'text-body-strong text-ink';
+          strong.textContent = lead;
+          item.append(strong, ` ${rest.join(' ')}`);
+          return item;
+        }),
+      );
+      review.hidden = false;
+      find('review-title').focus();
+    });
+
+    find<HTMLButtonElement>('copy').addEventListener('click', (event) => {
+      const labels: Record<string, string> = { they: 'They say', but: 'But', because: 'Because', so: 'So' };
+      const written = fields.filter((f) => f.value.trim()).map((f) => `${labels[f.dataset.move!]}: ${f.value.trim()}`);
+      copyText([claim.motion, `Claim: ${claim.claim}`, ...written].join('\n'), event.currentTarget as HTMLButtonElement);
+    });
+
+    show(false);
+  }
+</script>

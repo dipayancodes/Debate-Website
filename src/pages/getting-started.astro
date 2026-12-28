@@ -1,78 +1,51 @@
 ---
 import Base from '../layouts/Base.astro';
-import DiscordInvite from '../components/DiscordInvite.astro';
-import ArrowLink from '../components/ArrowLink.astro';
+import JoinButton from '../components/JoinButton.astro';
+import PageHead from '../components/PageHead.astro';
 import { steps } from '../data/site';
 
 const tips = [
-  { title: 'Read before you reply', body: 'Answer what the other person actually said. Most bad threads start with a misread.' },
-  { title: 'Start small', body: 'A one-line opinion or the daily motion is a fairer first step than a formal round.' },
-  { title: 'Practise privately', body: 'Rehearse a speech alone, or run a drill with a partner, before you take a bench.' },
-  { title: 'Ask for feedback', body: 'Posting an argument and asking what is weak about it is the fastest way to improve.' },
-  { title: 'Stay calm', body: 'Disagreement is welcome and expected. Contempt is not, and it is obvious from the outside.' },
-  { title: 'Change your mind in public', body: 'Conceding a point is scored as a strength here, not a loss.' },
+  { title: 'Read before you reply', body: 'Answer what the other person said. Most bad threads start with a misreading.' },
+  { title: 'Start small', body: 'One line on the topic of the day is a better first step than a formal round.' },
+  { title: 'Practise in private', body: 'Rehearse a speech alone, or run a drill, before you do it in front of people.' },
+  { title: 'Ask what\u2019s weak', body: 'Post an argument and ask people to find the hole in it. It\u2019s the fastest way to improve.' },
+  { title: 'Stay calm', body: 'Disagreement is expected. Contempt isn\u2019t, and everybody can see it.' },
+  { title: 'Concede a good point', body: 'Saying \u201cyou\u2019re right about that\u201d makes the rest of your case more believable.' },
 ];
 ---
 
 <Base
   title="Getting started"
-  description="Five steps to start taking part in the Debate community, and what to do in your first week."
+  description="Five steps from the invitation to your first argument in the Debate community, and six things that help in the first week."
 >
-  <section class="px-lg pb-xxl pt-section">
-    <div class="mx-auto max-w-[1024px]">
-      <h1 class="max-w-[16ch] text-display-md sm:text-display-lg lg:text-hero-display">
-        Ten minutes to your first argument.
-      </h1>
-      <p class="mt-6 max-w-[56ch] text-lead-airy text-ink-muted-80">
-        Five steps, and the whole community is open to you. None of them involve
-        debating anybody.
-      </p>
-    </div>
-  </section>
+  <PageHead title="From the invitation to your first argument.">
+    <p>Five short steps. You don’t need any debate experience, and you don’t have to speak on day one.</p>
+    <div slot="after" class="mt-xl"><JoinButton /></div>
+  </PageHead>
 
-  <section class="px-lg pb-section">
-    <ol class="mx-auto max-w-[1024px] divide-y divide-hairline border-y border-hairline">
-      {steps.map((s, i) => (
-        <li class="reveal grid gap-4 py-8 sm:grid-cols-[72px_1fr] sm:gap-10">
-          <span class="text-display-md tabular-nums text-hairline">
-            {String(i + 1).padStart(2, '0')}
-          </span>
-          <div>
-            <h2 class="text-tagline">{s.title}</h2>
-            <p class="mt-2 max-w-[58ch] text-body text-ink-muted-80">{s.body}</p>
-          </div>
+  <section class="wrap pb-section" aria-label="The steps">
+    <ol class="border-b border-hairline">
+      {steps.map((step, index) => (
+        <li class="grid grid-cols-[2.5rem_1fr] gap-x-md border-t border-hairline py-lg sm:grid-cols-[5rem_1fr] md:grid-cols-[5rem_18rem_1fr] md:items-baseline">
+          <span class="text-display-md tabular-nums text-ink-muted-48">{index + 1}</span>
+          <h2 class="text-tagline text-ink">{step.title}</h2>
+          <p class="max-w-copy text-body text-ink-muted-80 max-md:col-start-2 max-md:mt-xxs">{step.body}</p>
         </li>
       ))}
     </ol>
   </section>
 
-  <section class="bg-canvas-parchment px-lg py-section">
-    <div class="mx-auto max-w-[1024px]">
-      <h2 class="reveal text-display-md sm:text-display-lg">
-        Six things worth knowing.
-      </h2>
-      <ul class="reveal mt-12 grid gap-px overflow-hidden rounded-lg bg-hairline sm:grid-cols-2 lg:grid-cols-3">
-        {tips.map((t) => (
-          <li class="bg-canvas p-xl">
-            <p class="text-body-strong">{t.title}</p>
-            <p class="mt-2 text-caption text-ink-muted-80">{t.body}</p>
-          </li>
+  <section class="bg-canvas-parchment" aria-labelledby="tips">
+    <div class="wrap py-section">
+      <h2 id="tips" class="text-display-lg">Six things that help</h2>
+      <dl class="mt-xl grid gap-x-xl gap-y-xl sm:grid-cols-2 lg:grid-cols-3">
+        {tips.map((tip) => (
+          <div class="border-t border-ink pt-md">
+            <dt class="text-tagline text-ink">{tip.title}</dt>
+            <dd class="mt-xxs text-body text-ink-muted-80">{tip.body}</dd>
+          </div>
         ))}
-      </ul>
+      </dl>
     </div>
   </section>
-
-  <section class="px-lg py-section text-center sm:py-32">
-    <div class="reveal mx-auto max-w-3xl">
-      <h2 class="text-display-md sm:text-display-lg">
-        Every good debater started badly.
-      </h2>
-      <p class="mx-auto mt-6 max-w-[50ch] text-lead-airy text-ink-muted-80">
-        There is no pressure to speak on your first day, and no rank attached to reading.
-        Pick a subject you already have opinions about and find out whether they hold.
-      </p>
-      <ArrowLink href="/formats" class="mt-lg">See the formats</ArrowLink>
-    </div>
-  </section>
-  <DiscordInvite tone="parchment" />
 </Base>

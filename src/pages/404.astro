@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+---
+
+<Base title="Page not found" hidden>
+  <PageHead title="There’s nothing to argue about here.">
+    <p>This page doesn’t exist, or it has moved.</p>
+    <div slot="after" class="mt-xl flex flex-wrap gap-sm">
+      <a href="/topic" class="control control-primary">Topic of the day</a>
+      <a href="/" class="control control-ghost">Home page</a>
+    </div>
+  </PageHead>
+</Base>

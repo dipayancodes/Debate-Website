@@ -1,0 +1,202 @@
+---
+/* The exercise under each topic: take a side, see the points you have to beat,
+   and draft an opening against a two-minute clock. The draft is kept in the
+   visitor's own browser and goes nowhere else. */
+import Icon from './Icon.astro';
+import JoinButton from './JoinButton.astro';
+import type { Topic } from '../lib/discord';
+
+interface Props {
+  topic: Topic;
+}
+const { topic } = Astro.props;
+const data = { date: topic.date, question: topic.question, for: topic.forCase, against: topic.againstCase };
+---
+
+<section id="take-a-side" class="bg-canvas-parchment" aria-labelledby="take-a-side-title" data-needs-js>
+  <div class="wrap py-section" data-exercise>
+    <h2 id="take-a-side-title" class="text-display-lg">Now take a side.</h2>
+    <p class="mt-md max-w-copy text-lead text-ink-muted-80">
+      Pick one, or let a coin decide. You’ll see the points you have to beat, and you’ll get two minutes to write an
+      opening that beats them.
+    </p>
+    <div class="mt-lg flex flex-wrap gap-xs" role="group" aria-label="Choose a side">
+      <button type="button" class="chip min-h-tap px-lg" data-choose="for" aria-pressed="false">Argue for</button>
+      <button type="button" class="chip min-h-tap px-lg" data-choose="against" aria-pressed="false">Argue against</button>
+      <button type="button" class="chip min-h-tap px-lg" data-coin>Toss a coin</button>
+    </div>
+
+    <div class="mt-xl grid gap-xl lg:grid-cols-[1fr_1.3fr]" data-desk hidden>
+      <section class="self-start rounded-lg border p-lg sm:p-xl" data-opponent>
+        <h3 class="text-tagline" data-opponent-title></h3>
+        <p class="mt-xxs text-caption opacity-90">Tick each point once your opening answers it.</p>
+        <ul class="mt-md space-y-sm" data-points></ul>
+      </section>
+
+      <div>
+        <div class="flex flex-wrap items-baseline justify-between gap-sm">
+          <label for="opening" class="text-tagline text-ink" data-role></label>
+          <span class="text-display-md tabular-nums text-ink" role="timer" data-clock>2:00</span>
+        </div>
+        <textarea
+          id="opening"
+          rows="9"
+          class="field mt-sm resize-y"
+          placeholder="Start with your strongest point. Then answer theirs."
+          aria-describedby="opening-count"
+        ></textarea>
+        <p id="opening-count" class="mt-xs text-caption text-ink-muted-48" data-count></p>
+        <div class="mt-md flex flex-wrap gap-xs">
+          <button type="button" class="control control-primary" data-start><Icon name="clock" /> <span data-start-label>Start the clock</span></button>
+          <button type="button" class="control control-ghost" data-copy>Copy my opening</button>
+          <button type="button" class="control control-ghost" data-clear>Clear</button>
+        </div>
+        <div class="mt-lg border-t border-hairline pt-lg">
+          <p class="max-w-copy text-body text-ink-muted-80">
+            Happy with it? Post it in the topic channel on our server and find out who disagrees.
+          </p>
+          <JoinButton class="mt-md">Join and post it</JoinButton>
+        </div>
+      </div>
+    </div>
+    <p class="sr-only" aria-live="polite" data-status></p>
+    <script is:inline type="application/json" data-source set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+  </div>
+</section>
+
+<script>
+  import { copyText, countdown, memory } from '../lib/browser';
+
+  type Side = 'for' | 'against';
+  type Saved = { side?: Side; draft?: string; answered?: Partial<Record<Side, number[]>> };
+  const LIMIT = 120_000;
+  const WORDS_A_MINUTE = 150;
+
+  const root = document.querySelector<HTMLElement>('[data-exercise]');
+  if (root) {
+    const find = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
+    const topic = JSON.parse(find('source').textContent ?? '{}') as { date: string; question: string } & Record<Side, string[]>;
+    const key = `opening:${topic.date}`;
+    const saved = memory.get<Saved>(key, {});
+    const draft = root.querySelector('textarea')!;
+    const chooseButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-choose]')];
+    const [desk, opponent, points, clock, count, status, startLabel] = [
+      'desk', 'opponent', 'points', 'clock', 'count', 'status', 'start-label',
+    ].map((name) => find(name));
+
+    const save = () => memory.set(key, saved);
+
+    /* ---- the side ---- */
+    const FOR = ['bg-bench-for', 'border-bench-for-rule', 'text-bench-for-ink'];
+    const AGAINST = ['bg-bench-against', 'border-bench-against', 'text-bench-against-ink'];
+
+    const choose = (side: Side) => {
+      const other: Side = side === 'for' ? 'against' : 'for';
+      saved.side = side;
+      save();
+      desk.hidden = false;
+      chooseButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choose === side)));
+      find('role').textContent = side === 'for' ? 'You speak for' : 'You speak against';
+      find('opponent-title').textContent = other === 'for' ? 'The case for says' : 'The case against says';
+      opponent.classList.remove(...FOR, ...AGAINST);
+      opponent.classList.add(...(other === 'for' ? FOR : AGAINST));
+
+      const answered = new Set(saved.answered?.[side] ?? []);
+      points.replaceChildren(
+        ...topic[other].map((text, index) => {
+          const item = document.createElement('li');
+          const label = document.createElement('label');
+          const box = document.createElement('input');
+          const words = document.createElement('span');
+          label.className = 'flex cursor-pointer gap-sm text-body';
+          box.type = 'checkbox';
+          box.className = 'mt-[0.3em] h-[1.1em] w-[1.1em] shrink-0 accent-primary';
+          box.checked = answered.has(index);
+          words.textContent = text;
+          words.classList.toggle('opacity-60', box.checked);
+          box.addEventListener('change', () => {
+            if (box.checked) answered.add(index);
+            else answered.delete(index);
+            words.classList.toggle('opacity-60', box.checked);
+            saved.answered = { ...saved.answered, [side]: [...answered] };
+            save();
+          });
+          label.append(box, words);
+          item.append(label);
+          return item;
+        }),
+      );
+    };
+
+    chooseButtons.forEach((b) => b.addEventListener('click', () => choose(b.dataset.choose as Side)));
+    find('coin').addEventListener('click', () => {
+      const side: Side = Math.random() < 0.5 ? 'for' : 'against';
+      choose(side);
+      status.textContent = `The coin says you argue ${side}.`;
+    });
+
+    /* ---- the draft ---- */
+    const measure = () => {
+      const words = draft.value.trim() ? draft.value.trim().split(/\s+/).length : 0;
+      const seconds = Math.round((words / WORDS_A_MINUTE) * 60);
+      count.textContent = words
+        ? `${words} ${words === 1 ? 'word' : 'words'}, about ${countdown(seconds * 1000)} to say aloud. Saved in this browser only.`
+        : 'Nothing you write here leaves this browser.';
+    };
+    draft.value = saved.draft ?? '';
+    draft.addEventListener('input', () => {
+      saved.draft = draft.value;
+      save();
+      measure();
+    });
+    measure();
+
+    find<HTMLButtonElement>('copy').addEventListener('click', (event) => {
+      const heading = `${topic.question}\n${saved.side === 'against' ? 'Against' : 'For'}\n\n`;
+      copyText(draft.value.trim() ? heading + draft.value.trim() : topic.question, event.currentTarget as HTMLButtonElement);
+    });
+    find('clear').addEventListener('click', () => {
+      if (draft.value.trim() && !window.confirm('Clear your opening? It can\u2019t be brought back.')) return;
+      draft.value = '';
+      saved.draft = '';
+      saved.answered = {};
+      save();
+      measure();
+      stop();
+      if (saved.side) choose(saved.side);
+      draft.focus();
+    });
+
+    /* ---- the clock ---- */
+    let deadline = 0;
+    let ticking: number | undefined;
+    const paint = () => {
+      const left = deadline - Date.now();
+      clock.textContent = countdown(left);
+      clock.classList.toggle('text-bad', left < 0);
+      if (left < 0 && status.dataset.over !== 'yes') {
+        status.dataset.over = 'yes';
+        status.textContent = 'Time. Finish your sentence.';
+      }
+    };
+    function stop() {
+      window.clearInterval(ticking);
+      ticking = undefined;
+      startLabel.textContent = 'Start the clock';
+      clock.textContent = countdown(LIMIT);
+      clock.classList.remove('text-bad');
+    }
+    find('start').addEventListener('click', () => {
+      if (ticking) return stop();
+      deadline = Date.now() + LIMIT;
+      status.dataset.over = '';
+      status.textContent = 'Two minutes. Go.';
+      startLabel.textContent = 'Stop the clock';
+      ticking = window.setInterval(paint, 200);
+      paint();
+      draft.focus();
+    });
+
+    if (saved.side) choose(saved.side);
+  }
+</script>

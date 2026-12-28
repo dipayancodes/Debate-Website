@@ -1,0 +1,22 @@
+---
+import Icon from './Icon.astro';
+import { joinPath } from '../data/site';
+
+/* The one way into the community. Every invitation on the site is this button,
+   and they all go to /join, which finds a working Discord invitation. */
+interface Props {
+  tone?: 'primary' | 'navy';
+  small?: boolean;
+  class?: string;
+}
+const { tone = 'primary', small = false, class: className = '' } = Astro.props;
+---
+
+<a
+  href={joinPath}
+  rel="nofollow"
+  class:list={['control', small && 'control-small', tone === 'navy' ? 'control-on-navy' : 'control-primary', className]}
+>
+  <Icon name="chat" />
+  <slot>Join the community</slot>
+</a>

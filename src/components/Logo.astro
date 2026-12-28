@@ -1,14 +1,20 @@
 ---
-/* The community crest. Two lockups ship: the standard one for light surfaces
-   and the reversed one for dark, where the navy quarters would otherwise
-   disappear into the page. CSS picks between them, so the right lockup is
-   painted on the first frame. Never tint, fade or blur either. */
-interface Props { height?: number; class?: string; alt?: string }
-const { height = 26, class: className = '', alt = '' } = Astro.props;
-const width = Math.round((534 / 600) * height);
-const style = `width:${width}px;height:${height}px`;
+/* The community crest, exactly as supplied, on a transparent background. The
+   same file works on white, on navy and on the dark theme, so there is only one.
+   Never tint, fade, outline or stretch it. */
+interface Props {
+  height?: number;
+  class?: string;
+  alt?: string;
+}
+const { height = 28, class: className = '', alt = '' } = Astro.props;
 ---
-<span class={`inline-flex shrink-0 ${className}`} style={style}>
-  <img class="crest-standard" src="/crest.png" alt={alt} width={width} height={height} decoding="async" style={style} />
-  <img class="crest-reversed" src="/crest-reversed.png" alt={alt} width={width} height={height} decoding="async" style={style} />
-</span>
+
+<img
+  src="/crest-small.png"
+  alt={alt}
+  width={Math.round((106 / 120) * height)}
+  height={height}
+  decoding="async"
+  class:list={['shrink-0', className]}
+/>

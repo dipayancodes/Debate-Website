@@ -1,0 +1,60 @@
+---
+/* One topic, exactly as it was posted in the server: question, background, both
+   cases, terms and sources. */
+import Benches from './Benches.astro';
+import ShareLink from './ShareLink.astro';
+import type { Topic } from '../lib/discord';
+import { longDate, plainDate } from '../lib/dates';
+
+interface Props {
+  topic: Topic;
+  label: string;
+}
+const { topic, label } = Astro.props;
+---
+
+<article class="wrap pb-section pt-section">
+  <header>
+    <p class="text-body-strong text-ink-muted-48">
+      {label}, <time datetime={topic.date}>{longDate(topic.date)}</time>
+    </p>
+    <h1 class="mt-xs max-w-[24ch] text-display-lg text-ink sm:text-hero-display">{topic.question}</h1>
+    {topic.background.map((paragraph) => <p class="mt-lg max-w-copy text-lead text-ink-muted-80">{paragraph}</p>)}
+    <div class="mt-lg flex flex-wrap items-center gap-x-lg gap-y-sm">
+      <ShareLink path={`/topic/${topic.date}`} title={topic.question} />
+      {topic.category && <p class="text-caption text-ink-muted-48">Category: {topic.category}</p>}
+    </div>
+  </header>
+
+  <div class="mt-xl"><Benches forCase={topic.forCase} againstCase={topic.againstCase} /></div>
+
+  {(topic.terms.length > 0 || topic.sources.length > 0) && (
+    <div class="mt-xl grid gap-xl sm:grid-cols-2">
+      {topic.terms.length > 0 && (
+        <section>
+          <h2 class="text-tagline text-ink">Worth knowing</h2>
+          <ul class="mt-xs divide-y divide-hairline">
+            {topic.terms.map((term) => <li class="py-xs text-body text-ink-muted-80 first-letter:uppercase">{term}</li>)}
+          </ul>
+        </section>
+      )}
+      {topic.sources.length > 0 && (
+        <section>
+          <h2 class="text-tagline text-ink">Sources</h2>
+          <ul class="mt-xs divide-y divide-hairline">
+            {topic.sources.map((source) => (
+              <li class="flex flex-wrap items-baseline justify-between gap-x-md py-xs">
+                <a href={source.url} target="_blank" rel="noopener" class="textlink text-body">
+                  {source.name}<span class="sr-only"> (opens in a new tab)</span>
+                </a>
+                {source.published && (
+                  <time datetime={source.published} class="text-caption text-ink-muted-48">{plainDate(source.published)}</time>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )}
+</article>

@@ -1,0 +1,75 @@
+---
+/* What is happening in the server right now, drawn by this site from Discord's
+   public data. It shows rooms and counts and never a member's name, which is
+   why it is used instead of Discord's own embedded box. */
+import Icon, { type IconName } from './Icon.astro';
+import Logo from './Logo.astro';
+import type { Community, Digest, Topic } from '../lib/discord';
+import { joinPath } from '../data/site';
+
+interface Props {
+  community: Community | null;
+  topic?: Topic;
+  digest?: Digest;
+}
+const { community, topic, digest } = Astro.props;
+
+const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
+const busy = community?.busyRooms.slice(0, 3) ?? [];
+
+const places: { icon: IconName; name: string; note: string; href: string }[] = [
+  {
+    icon: 'question',
+    name: 'Topic of the day',
+    note: topic?.question ?? 'A new question every day, with the case on both sides',
+    href: '/topic',
+  },
+  {
+    icon: 'news',
+    name: 'News updates',
+    note: digest
+      ? `${digest.storyCount} stories across ${digest.sections.length} subjects`
+      : 'The day\u2019s stories, grouped by subject',
+    href: '/news',
+  },
+  {
+    icon: 'mic',
+    name: busy.length ? 'In voice right now' : 'Stages and debate rooms',
+    note: busy.length
+      ? busy.map((room) => `${room.name}, ${people(room.people)}`).join('. ')
+      : 'Live rounds, open mic and an audience that votes',
+    href: joinPath,
+  },
+  { icon: 'forum', name: 'Subject forums', note: 'Fifteen subjects, from politics to sport', href: '/community#subjects' },
+  { icon: 'practice', name: 'Practice rooms', note: 'Rehearse alone, or with a partner', href: joinPath },
+];
+---
+
+<div class="text-on-dark">
+  <div class="flex items-center justify-between gap-md">
+    <p class="flex items-center gap-sm text-tagline"><Logo height={40} /> Inside the server</p>
+    {community && community.online > 0 && (
+      <p class="flex items-center gap-xs text-caption text-body-muted">
+        <span class="h-[0.5rem] w-[0.5rem] rounded-full bg-live-on-navy" aria-hidden="true"></span>
+        {community.online} online now
+      </p>
+    )}
+  </div>
+  <ul class="mt-lg divide-y divide-bench-against-rule border-y border-bench-against-rule">
+    {places.map((place) => (
+      <li>
+        <a
+          href={place.href}
+          rel={place.href === joinPath ? 'nofollow' : undefined}
+          class="group flex gap-md py-md"
+        >
+          <Icon name={place.icon} class="mt-[0.15em] text-primary-on-navy" />
+          <span class="min-w-0">
+            <span class="block text-body-strong underline-offset-4 group-hover:underline">{place.name}</span>
+            <span class="block text-caption text-body-muted">{place.note}</span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</div>

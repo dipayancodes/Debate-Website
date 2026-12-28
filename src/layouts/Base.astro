@@ -1,17 +1,26 @@
 ---
 import '../styles/global.css';
-import Nav from '../components/Nav.astro';
+import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import Footer from '../components/Footer.astro';
+import Invitation from '../components/Invitation.astro';
+import Nav from '../components/Nav.astro';
 import { site } from '../data/site';
 
 interface Props {
   title: string;
   description?: string;
+  /** Keep this page out of search results. */
+  hidden?: boolean;
+  /** Pages that already end with their own invitation switch this one off. */
+  invitation?: boolean;
+  /** Extra facts for search engines, as schema.org data. */
+  facts?: Record<string, unknown>;
 }
 
-const { title, description = site.description } = Astro.props;
-const fullTitle = title === site.name ? `${site.name} — ${site.tagline}` : `${title} — ${site.name}`;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const { title, description = site.description, hidden = false, invitation = true, facts } = Astro.props;
+const fullTitle = title === site.name ? `${site.name}: ${site.tagline}` : `${title} | ${site.name}`;
+const canonical = new URL(Astro.url.pathname.replace(/(.)\/$/, '$1'), Astro.site).href;
+const image = new URL('/og.png', Astro.site).href;
 ---
 
 <!doctype html>
@@ -19,92 +28,55 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="generator" content={Astro.generator} />
-    <title>{fullTitle}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
-    <meta property="og:title" content={fullTitle} />
-    <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonical} />
-    <link rel="icon" href="/favicon.png" type="image/png" />
-    <link rel="apple-touch-icon" href="/favicon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap"
-      rel="stylesheet"
-    />
     <script is:inline>
-      (function () {
+      // Runs before the first paint, so the right theme is there from the start.
+      (function (root) {
+        root.classList.add('js');
+        var dark = matchMedia('(prefers-color-scheme: dark)').matches;
         try {
           var stored = localStorage.getItem('theme');
-          var dark = stored ? stored === 'dark'
-            : window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (dark) document.documentElement.classList.add('dark');
-        } catch (e) {
-          /* Private browsing can refuse storage; the light theme is a fine default. */
-        }
-      })();
+          if (stored) dark = stored === 'dark';
+        } catch (e) {}
+        root.classList.toggle('dark', dark);
+      })(document.documentElement);
     </script>
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {hidden ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Debate crest beside the words Join the debate" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
+    {facts && (
+      <script
+        is:inline
+        type="application/ld+json"
+        set:html={JSON.stringify({ '@context': 'https://schema.org', ...facts }).replace(/</g, '\\u003c')}
+      />
+    )}
   </head>
   <body>
     <a
       href="#main"
-      class="sr-only focus:not-sr-only focus:absolute focus:left-lg focus:top-lg focus:z-50 focus:rounded-pill focus:bg-ink focus:px-md focus:py-xs focus:text-caption focus:text-on-dark"
-      >Skip to content</a
+      class="sr-only focus:not-sr-only focus:absolute focus:left-lg focus:top-xs focus:z-50 focus:rounded-pill focus:bg-primary focus:px-lg focus:py-xs focus:text-on-primary"
     >
+      Skip to content
+    </a>
     <Nav />
-    <main id="main">
+    <main id="main" tabindex="-1" class="outline-none">
       <slot />
     </main>
+    {invitation && <Invitation />}
     <Footer />
-
-    <script>
-      // Theme switching. The class is already set; this keeps it in step.
-      const root = document.documentElement;
-      const toggle = document.getElementById('theme-toggle');
-      const syncToggle = () => {
-        if (toggle) toggle.setAttribute('aria-pressed', String(root.classList.contains('dark')));
-      };
-      syncToggle();
-      toggle?.addEventListener('click', () => {
-        const dark = root.classList.toggle('dark');
-        try {
-          localStorage.setItem('theme', dark ? 'dark' : 'light');
-        } catch (e) {
-          /* Not fatal: the theme still applies for this page view. */
-        }
-        syncToggle();
-      });
-      // Follow the system only while the visitor has made no choice of their own.
-      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
-        let stored = null;
-        try {
-          stored = localStorage.getItem('theme');
-        } catch (e) { /* ignore */ }
-        if (stored) return;
-        root.classList.toggle('dark', event.matches);
-        syncToggle();
-      });
-
-      const items = document.querySelectorAll('.reveal');
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
-        const io = new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              if (entry.isIntersecting) {
-                entry.target.classList.add('is-visible');
-                io.unobserve(entry.target);
-              }
-            }
-          },
-          { rootMargin: '0px 0px -12% 0px', threshold: 0.08 },
-        );
-        items.forEach((el) => io.observe(el));
-      } else {
-        items.forEach((el) => el.classList.add('is-visible'));
-      }
-    </script>
   </body>
 </html>

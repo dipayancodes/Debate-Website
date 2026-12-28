@@ -1,0 +1,26 @@
+---
+/* The two sides of a question, facing each other as they do on the crest:
+   ivory speaks for, navy speaks against. The one device this site owns, so it
+   appears only where there really are two sides. */
+interface Props {
+  forCase: string[];
+  againstCase: string[];
+  headings?: 'h2' | 'h3';
+}
+const { forCase, againstCase, headings: Heading = 'h2' } = Astro.props;
+---
+
+<div class="grid overflow-hidden rounded-lg lg:grid-cols-2">
+  <section class="border border-bench-for-rule bg-bench-for p-lg text-bench-for-ink max-lg:rounded-t-lg sm:p-xl lg:rounded-l-lg lg:border-r-0">
+    <Heading class="text-display-md">The case for</Heading>
+    <ul class="mt-md divide-y divide-bench-for-rule">
+      {forCase.map((point) => <li class="py-md text-body text-bench-for-muted last:pb-0">{point}</li>)}
+    </ul>
+  </section>
+  <section class="border border-bench-against bg-bench-against p-lg text-bench-against-ink max-lg:rounded-b-lg sm:p-xl lg:rounded-r-lg">
+    <Heading class="text-display-md">The case against</Heading>
+    <ul class="mt-md divide-y divide-bench-against-rule">
+      {againstCase.map((point) => <li class="py-md text-body text-bench-against-muted last:pb-0">{point}</li>)}
+    </ul>
+  </section>
+</div>

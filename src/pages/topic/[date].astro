@@ -1,0 +1,44 @@
+---
+import Base from '../../layouts/Base.astro';
+import EarlierTopics from '../../components/EarlierTopics.astro';
+import PageHead from '../../components/PageHead.astro';
+import TakeASide from '../../components/TakeASide.astro';
+import TopicView from '../../components/TopicView.astro';
+import { shareFor } from '../../lib/cache-control';
+import { isIsoDay, longDate } from '../../lib/dates';
+import { getTopic, getTopics } from '../../lib/discord';
+
+export const prerender = false;
+
+const { date } = Astro.params;
+// Anything that is not a date, such as an address from an older version of the site.
+if (!isIsoDay(date)) return Astro.redirect('/topic', 302);
+
+const { ok, item: topic } = await getTopic(date);
+const others = (await getTopics()).items.filter((t) => t.date !== date);
+if (!topic) Astro.response.status = ok ? 404 : 503;
+shareFor(Astro.response.headers, ok && Boolean(topic));
+---
+
+<Base
+  title={topic ? topic.question : 'No topic for this day'}
+  description={topic ? `${topic.question} The case for, the case against, and the sources.` : undefined}
+  hidden={!topic}
+>
+  {topic ? (
+    <>
+      <TopicView topic={topic} label="Topic of the day" />
+      <TakeASide topic={topic} />
+    </>
+  ) : (
+    <PageHead title={ok ? 'No topic for this day' : 'This topic isn\u2019t loading'}>
+      <p>
+        {ok
+          ? `Nothing was posted on ${longDate(date)}.`
+          : 'We can\u2019t reach it right now. Try again in a minute.'}
+      </p>
+      <a slot="after" href="/topic" class="control control-primary mt-xl">Go to today’s topic</a>
+    </PageHead>
+  )}
+  <EarlierTopics topics={others} heading="More topics" />
+</Base>

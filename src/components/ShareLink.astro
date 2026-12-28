@@ -1,0 +1,29 @@
+---
+/* Copies a page's permanent address, or opens the phone's own share sheet. */
+interface Props {
+  path: string;
+  title: string;
+}
+const { path, title } = Astro.props;
+const url = new URL(path, Astro.site).href;
+---
+
+<button type="button" class="control control-small control-ghost" data-share data-url={url} data-title={title} data-needs-js>Copy link</button>
+
+<script>
+  import { copyText } from '../lib/browser';
+  const touch = window.matchMedia('(pointer: coarse)').matches && 'share' in navigator;
+
+  document.querySelectorAll<HTMLButtonElement>('[data-share]').forEach((button) => {
+    if (touch) button.textContent = 'Share';
+    button.addEventListener('click', async () => {
+      const { url = location.href, title = document.title } = button.dataset;
+      if (!touch) return copyText(url, button);
+      try {
+        await navigator.share({ title, url });
+      } catch {
+        /* Closed without sharing. */
+      }
+    });
+  });
+</script>

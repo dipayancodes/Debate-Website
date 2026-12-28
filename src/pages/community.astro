@@ -1,98 +1,91 @@
 ---
 import Base from '../layouts/Base.astro';
-import DiscordInvite from '../components/DiscordInvite.astro';
-import ArrowLink from '../components/ArrowLink.astro';
+import JoinButton from '../components/JoinButton.astro';
+import ServerPanel from '../components/ServerPanel.astro';
 import { subjects } from '../data/site';
+import { shareFor } from '../lib/cache-control';
+import { getCommunity, getNews, getTopics } from '../lib/discord';
 
-const spaces = [
-  { title: 'Subject forums', body: 'Every debate is its own post rather than a passing message, so a thread can run for a week without being buried.' },
-  { title: 'Voice rooms', body: 'Open rooms for talking an argument through out loud, plus quiet rooms for small groups and one-against-one practice.' },
-  { title: 'Stages', body: 'Live rounds with an audience, tournament finals, and sessions where the floor takes turns asking questions.' },
-  { title: 'Guest rooms', body: 'Subject rooms hosted by members with real expertise, open to anyone who wants to listen and ask.' },
-  { title: 'Learning spaces', body: 'Argument construction, logical fallacies, research and fact-checking, written structure, and speaking with confidence.' },
-  { title: 'Language rooms', body: 'Debating happens in English so everyone can follow it. Separate rooms are set aside for conversation in any language.' },
+export const prerender = false;
+
+const [community, topics, news] = await Promise.all([getCommunity(), getTopics(), getNews()]);
+shareFor(Astro.response.headers, topics.ok && news.ok && community !== null);
+
+const places = [
+  { title: 'Subject forums', body: 'Every debate gets a post of its own, so a thread can run for a week without being buried.' },
+  { title: 'Stages', body: 'Live rounds with an audience, tournament rounds, open mic, and sessions on how to argue better.' },
+  { title: 'Debate and practice rooms', body: 'Voice rooms for a proper round, and quieter ones to rehearse alone or with a partner.' },
+  { title: 'Small rooms', body: 'Voice rooms for two to six people, when you want an argument without a crowd.' },
+  { title: 'Learning', body: 'Debate basics, logical fallacies, research and sources, writing an argument, and speaking in public.' },
+  { title: 'Tournaments', body: 'Sign-ups, published rules and brackets, all in one place.' },
 ];
 
 const rhythm = [
-  { k: 'Every morning', v: 'A new motion with background, the strongest case either way, and links to check it yourself.' },
-  { k: 'Every Monday', v: 'A broader question meant to run all week, with separate threads for each side.' },
-  { k: 'Every season', v: 'Tournaments with brackets, published rules, and a record of past winners.' },
+  { when: 'Every day', what: 'A new topic at 00:00 UTC with the case for and against, and a round-up of the news with links to the reports.' },
+  { when: 'Every Monday', what: 'A bigger question, meant to be argued all week.' },
+  { when: 'Any time', what: 'Open a challenge, start a round, or drop into a forum thread and reply.' },
 ];
 ---
 
 <Base
   title="Community"
-  description="Inside the Debate community: subject forums, voice rooms, stages, guest rooms, learning spaces and a daily motion."
+  description="What you’ll find inside the Debate server on Discord: fifteen subject forums, live stages, debate and practice rooms, a daily topic, and help for beginners."
 >
-  <section class="px-lg pb-xxl pt-section">
-    <div class="mx-auto max-w-[1024px]">
-      <h1 class="max-w-[18ch] text-display-md sm:text-display-lg lg:text-hero-display">
-        A large community, in one place.
-      </h1>
-      <p class="mt-6 max-w-[58ch] text-lead-airy text-ink-muted-80">
-        The community lives on a Discord server with a big, active membership — people who
-        argue for a living, people who have never done it before, and a great many who
-        turned up to read and stayed to disagree.
-      </p>
+  <section class="relative">
+    <div class="absolute inset-y-0 left-1/2 right-0 hidden bg-surface-tile-1 lg:block" aria-hidden="true"></div>
+    <div class="wrap relative grid lg:grid-cols-2">
+      <div class="flex flex-col justify-center pb-xxl pt-section lg:py-section lg:pr-xxl">
+        <h1 class="text-display-lg text-ink sm:text-hero-display">A server built for arguing.</h1>
+        <p class="mt-lg max-w-[36ch] text-lead text-ink-muted-80">
+          Debate lives on Discord. It’s an organised, English-language server for debaters of every level, including
+          people who have never done it before.
+        </p>
+        <JoinButton class="mt-xl self-start" />
+      </div>
+      <div class="bg-surface-tile-1 px-gutter py-xxl max-lg:-mx-gutter lg:flex lg:flex-col lg:justify-center lg:py-section lg:pl-xxl lg:pr-0">
+        <ServerPanel community={community} topic={topics.items[0]} digest={news.items[0]} />
+      </div>
     </div>
   </section>
 
-  <section class="px-lg pb-section">
-    <ul class="mx-auto grid max-w-[1024px] gap-px overflow-hidden rounded-lg bg-hairline sm:grid-cols-2 lg:grid-cols-3">
-      {spaces.map((s) => (
-        <li class="reveal bg-canvas p-xl">
-          <p class="text-body-strong">{s.title}</p>
-          <p class="mt-2 text-caption text-ink-muted-80">{s.body}</p>
-        </li>
+  <section class="wrap py-section" aria-labelledby="places">
+    <h2 id="places" class="text-display-lg">What’s inside</h2>
+    <dl class="mt-xl grid gap-x-xl gap-y-xl sm:grid-cols-2 lg:grid-cols-3">
+      {places.map((place) => (
+        <div class="border-t border-ink pt-md">
+          <dt class="text-tagline text-ink">{place.title}</dt>
+          <dd class="mt-xxs text-body text-ink-muted-80">{place.body}</dd>
+        </div>
       ))}
-    </ul>
+    </dl>
   </section>
 
-  <section class="bg-canvas-parchment px-lg py-section">
-    <div class="mx-auto max-w-[1024px]">
-      <h2 class="reveal max-w-[20ch] text-display-md sm:text-display-lg">
-        Seventeen subjects, argued properly.
-      </h2>
-      <p class="reveal mt-5 max-w-[54ch] text-lead-airy text-ink-muted-80">
-        Each subject has a forum of its own, with tags and search, so finding an old
-        argument is as easy as starting a new one.
-      </p>
-      <ul class="reveal mt-10 flex flex-wrap gap-2">
-        {subjects.map((s) => (
-          <li class="rounded-pill border border-hairline bg-canvas px-md py-xs text-caption text-ink">{s}</li>
+  <section id="subjects" class="bg-canvas-parchment" aria-labelledby="subjects-title">
+    <div class="wrap grid gap-xl py-section lg:grid-cols-[1fr_1.4fr] lg:gap-section">
+      <div>
+        <h2 id="subjects-title" class="max-w-[14ch] text-display-lg">Fifteen subjects, and one for everything else.</h2>
+        <p class="mt-md max-w-copy text-lead text-ink-muted-80">Each has its own forum, so an old argument is easy to find and a new one is easy to start.</p>
+      </div>
+      <ul class="columns-1 gap-x-xl self-center min-[420px]:columns-2">
+        {[...subjects, 'Open topics'].map((subject) => (
+          <li class="break-inside-avoid border-b border-hairline py-sm text-body text-ink">{subject}</li>
         ))}
-        <li class="rounded-pill border border-hairline bg-canvas px-md py-xs text-caption text-ink-muted-80">and an open forum for everything else</li>
       </ul>
     </div>
   </section>
 
-  <section class="px-lg py-section">
-    <div class="mx-auto max-w-[1024px]">
-      <h2 class="reveal max-w-[20ch] text-display-md sm:text-display-lg">
-        There is always something running.
-      </h2>
-      <dl class="reveal mt-12 divide-y divide-hairline border-y border-hairline">
-        {rhythm.map((r) => (
-          <div class="grid gap-2 py-6 sm:grid-cols-[220px_1fr] sm:gap-10">
-            <dt class="text-body-strong">{r.k}</dt>
-            <dd class="max-w-[58ch] text-body text-ink-muted-80">{r.v}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+  <section class="wrap py-section" aria-labelledby="rhythm">
+    <h2 id="rhythm" class="text-display-lg">What happens when</h2>
+    <dl class="mt-xl border-b border-hairline">
+      {rhythm.map((item) => (
+        <div class="grid gap-x-xl gap-y-xxs border-t border-hairline py-lg sm:grid-cols-[14rem_1fr] sm:items-baseline">
+          <dt class="text-tagline text-ink">{item.when}</dt>
+          <dd class="max-w-copy text-body text-ink-muted-80">{item.what}</dd>
+        </div>
+      ))}
+    </dl>
+    <p class="mt-xl max-w-copy text-body text-ink-muted-80">
+      New to this? <a href="/getting-started" class="textlink">Getting started</a> takes you from the invitation to your first argument.
+    </p>
   </section>
-
-  <section class="bg-surface-tile-1 px-lg py-section text-center text-on-dark sm:py-32">
-    <div class="reveal mx-auto max-w-3xl">
-      <h2 class="text-display-md sm:text-display-lg">
-        Beginners sit on the same benches.
-      </h2>
-      <p class="mx-auto mt-6 max-w-[50ch] text-lead-airy text-body-muted">
-        Mentors, coaches and fact-checkers are part of the community, not a separate tier.
-        Asking how to build a case is a normal thing to do here.
-      </p>
-      <ArrowLink href="/getting-started" onDark class="mt-lg">Getting started</ArrowLink>
-    </div>
-  </section>
-  <DiscordInvite tone="light" />
 </Base>

@@ -1,0 +1,19 @@
+---
+/* The standing invitation at the foot of every page: always there, never in the way. */
+import JoinButton from './JoinButton.astro';
+---
+
+<section class="bg-surface-tile-1 text-on-dark" aria-labelledby="invitation">
+  <div class="wrap grid items-center gap-xl py-section lg:grid-cols-[1fr_auto] lg:gap-section">
+    <div>
+      <h2 id="invitation" class="text-display-lg"><slot name="heading">Take a seat on either side.</slot></h2>
+      <p class="mt-md max-w-copy text-lead text-body-muted">
+        <slot>
+          The arguments happen on our Discord server. It’s free, it’s in English, and you can listen for as long as you
+          like before you say anything.
+        </slot>
+      </p>
+    </div>
+    <JoinButton tone="navy" class="justify-self-start" />
+  </div>
+</section>

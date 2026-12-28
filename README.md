@@ -1,101 +1,102 @@
-# Debate — website
+# Debate website
 
-Static marketing site for the Debate community, built with Astro and Tailwind CSS.
-
-## Requirements
-
-- Node.js 22.23.4 or later (even-numbered releases only)
+The public site for the Debate community, at <https://www.debatetoday.org>. Built with
+Astro and Tailwind CSS, hosted on Vercel.
 
 ## Running it
 
+Needs Node.js 22.18 or later.
+
 ```bash
 npm install
-npm run dev      # local dev server, http://localhost:4321
-npm run build    # static output in dist/
-npm run preview  # serve the built site locally
+npm run dev      # http://localhost:4321
+npm run check    # types
+npm test         # the code that reads Discord posts
+npm run build
 ```
+
+Without a Discord token the site runs normally. The topic and news pages show a short
+message that sends people to the server.
+
+## What is live and what is not
+
+| Page | Where it comes from |
+| --- | --- |
+| `/`, `/community` | Built on request. Online count, busy rooms, today's topic and headlines |
+| `/topic`, `/topic/YYYY-MM-DD` | The topic of the day channel |
+| `/news`, `/news/YYYY-MM-DD` | The news channel |
+| `/join` | Asks Discord for an invitation that works now, then sends the visitor there |
+| `/sitemap.xml` | The pages above, with recent topics |
+| Everything else | Built once, when the site is deployed |
+
+Vercel keeps a finished page for five minutes, so a new post appears within about five
+minutes. If Discord can't be reached, visitors get the last good copy, or the short message.
+
+## How a Discord post becomes a page
+
+```
+src/lib/discord/config.ts    which server and channels
+src/lib/discord/client.ts    talks to Discord; the only file that touches the token
+src/lib/discord/parse.ts     turns posts into plain data; no network, covered by tests
+src/lib/discord/index.ts     what the pages call: getTopics, getNews, getCommunity, getInvite
+```
+
+- The site only reads. It never posts, and it changes nothing in the server.
+- Only automated posts in the expected format are shown, so a member can't publish to the
+  site by typing in the channel.
+- Posts become plain text and checked links. No markup from Discord reaches a page.
+- To take a topic or a story off the site, delete the post in Discord.
+
+**If the wording of the daily posts changes,** `parse.ts` has to change with it. Put a sample
+of the new format in `tests/posts.json` and run `npm test`.
+
+What the reader looks for:
+
+| Part | In the topic post |
+| --- | --- |
+| The post itself | A bold `TOPIC OF THE DAY`, with the date on the same line |
+| Question | The first `##` line |
+| Background | Paragraphs before the first bold label |
+| Both cases | Bullets under `arguments FOR` and `arguments AGAINST` |
+| Terms | `Worth knowing:` and a list with commas |
+| Sources | `[Name](link)`, and a date if there is one |
+| Category | `Category:` on the small print line |
+
+| Part | In the news posts |
+| --- | --- |
+| Start of a day | A post that says `N stories across N topics`, with the date |
+| Subject | A post starting with `# HEADING`. `(continued)` joins the one before |
+| Story | A `##` line, a paragraph, then a line of links |
+
+## What must never appear on the site
+
+Members' names or pictures, anything about the bot or its commands, ranks, the owner's
+details, links to repositories, and secrets of any kind. Discord's public data includes
+members' names, so it is read on the server and only counts and room names are passed on.
+Discord's own ready-made box shows those names, which is why the site draws its own panel.
 
 ## Where things live
 
 | Path | What it holds |
 | --- | --- |
-| `src/pages/` | One file per page. Each page is a route. |
-| `src/layouts/Base.astro` | Shared document shell: head tags, fonts, nav, footer. |
-| `src/components/` | Nav, footer, link and chart components. |
-| `src/data/site.ts` | All page content that is reused: formats, subjects, standards, steps, and the Discord invite URL. |
-| `src/data/topics.json` | The motions behind Topic of the day. See below. |
-| `src/styles/global.css` | Tailwind import, base element styles, scroll-reveal utility. |
-| `src/styles/design-tokens.css` | The design tokens as a Tailwind v4 `@theme`. Generated from `DESIGN.md`. |
-| `src/styles/brand.css` | The Debate brand layer: crest navy and ivory, applied over the tokens above. |
-| `src/components/Logo.astro` | The crest. Use this rather than an `img` tag of your own. |
-| `public/crest.png` | The logo, 534x600, transparent background. Scale down only. |
-| `DESIGN.md` | The design system this site follows. Read it before changing any UI. |
-| `public/` | Files served as-is, such as the favicon. |
+| `src/pages/` | One file for each page |
+| `src/layouts/Base.astro` | Head, header, closing invitation, footer |
+| `src/components/` | Shared pieces. `Benches`, `ServerPanel`, `TopicView` and `NewsView` are the main ones |
+| `src/data/site.ts` | Menus, formats, standards, steps |
+| `src/data/motions.ts` | The 150 debate topics |
+| `src/data/fallacies.ts` | The quiz and the guide |
+| `src/data/rebuttals.ts` | Claims for the rebuttal drill |
+| `src/styles/brand.css` | The site's colours, sizes and spacing |
+| `src/styles/theme-dark.css` | The same names with dark values |
+| `DESIGN.md` | The design rules. The last part is the one that applies here |
+| `DEPLOY.md` | Hosting, domain, and connecting Discord |
 
-## Design system
+## Changing things
 
-The visual language comes from `DESIGN.md` at the repository root, exported into
-`src/styles/design-tokens.css` as Tailwind v4 theme tokens.
-
-Use the token utilities — `bg-canvas-parchment`, `text-display-lg`, `text-body`,
-`rounded-lg`, `rounded-pill`, `py-section`, `gap-lg` — rather than raw hex, px or font
-values, so the whole site stays on one system. `CLAUDE.md` carries the same rule for
-agents working in this repository.
-
-Colour comes from the community crest: navy `#001948` and ivory `#fef9e3`, both sampled
-from the logo file. `src/styles/brand.css` re-points the accent and surface tokens at those
-values and leaves the rest of the system alone — see "Brand layer for this project" at the
-end of `DESIGN.md`.
-
-SF Pro is not licensed off Apple platforms, so the font stacks fall back to Inter;
-that substitution is documented at the end of `DESIGN.md` too.
-
-## The Discord invite
-
-The invite URL lives in one place, `discord.inviteUrl` in `src/data/site.ts`. Change it
-there and every invitation across the site follows: the navigation button, the panel at the
-foot of each page, and the footer link.
-
-## Topic of the day
-
-`/topic` shows the newest motion; every motion also gets its own permanent page at
-`/topic/<slug>` so it can be found in search, and older ones are listed on `/topic`.
-
-The content comes from `src/data/topics.json`. The entry with the newest `date` is the
-topic of the day. Each entry is:
-
-```jsonc
-{
-  "date": "2026-12-23",                 // ISO date; newest wins
-  "slug": "age-verification",           // URL segment, unique, lowercase and hyphens
-  "subject": "Technology",              // shown as a chip
-  "motion": "This house would …",       // the motion itself
-  "background": "…",                    // one paragraph of neutral context
-  "forCase": ["…", "…"],                // strongest points for
-  "againstCase": ["…", "…"],            // strongest points against
-  "terms": [{ "term": "…", "meaning": "…" }]   // optional
-}
-```
-
-The motions currently in the file are examples, written to show the shape. Replace them
-with the real feed.
-
-**Keeping it current.** The site is static, so the page changes when the site is rebuilt,
-not when the clock passes midnight. Two ways to wire that up:
-
-1. Whatever posts the daily motion also commits the new entry to `src/data/topics.json`
-   in this repository. The commit triggers a Vercel build, and the page updates a minute
-   later. No server needed, and the archive is version-controlled.
-2. Or schedule a daily Vercel deploy hook and have the file written ahead of time.
-
-Either way nothing private belongs in this file — it holds motions and argument summaries
-only, which is what the page publishes.
-
-## Deploying
-
-Hosted on Vercel from `main`. The canonical address is
-`https://www.debatetoday.org`; the bare domain redirects to it. Full setup, including the
-domain setup and the Node version, is in `DEPLOY.md`.
-
-`npm run build` produces a plain static `dist/` folder — it can be hosted anywhere that
-serves static files.
+- **The invitation.** The server's own invitations expire after a day, so `/join` asks for a
+  fresh one each time. If you ever create a permanent one, paste it into `permanentInvite` in
+  `src/data/site.ts`.
+- **A motion, quiz question or claim.** Add it to the matching file in `src/data/`. Counts on
+  the pages update by themselves.
+- **Colours, sizes and spacing.** Use the token names from `DESIGN.md`. Never write a raw hex
+  or pixel value in a page.

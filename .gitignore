@@ -1,6 +1,8 @@
 dist/
 node_modules/
 .astro/
+.vercel/
+.env
+.env.*
 .DS_Store
 npm-debug.log*
-.vercel/

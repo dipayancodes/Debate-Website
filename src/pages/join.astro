@@ -1,0 +1,44 @@
+---
+/* Every join button leads here. The server's invitations expire after a day, so
+   this asks Discord for one that works now and sends the visitor straight on.
+   If our server can't reach Discord, the visitor's own browser asks instead. */
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { permanentInvite } from '../data/site';
+import { getInvite } from '../lib/discord';
+import { GUILD_ID } from '../lib/discord/config';
+
+export const prerender = false;
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+const invite = await getInvite(permanentInvite);
+if (invite) {
+  return new Response(null, { status: 302, headers: { Location: invite, 'Cache-Control': 'no-store' } });
+}
+Astro.response.status = 503;
+---
+
+<Base title="Join the community" hidden invitation={false}>
+  <PageHead title="Opening Discord">
+    <p data-message>We’re getting you an invitation. This takes a second.</p>
+    <div slot="after" class="mt-xl flex flex-wrap gap-sm">
+      <a href="/join" rel="nofollow" class="control control-primary">Try again</a>
+      <a href="/" class="control control-ghost">Back to the home page</a>
+    </div>
+  </PageHead>
+  <span hidden data-server={GUILD_ID}></span>
+</Base>
+
+<script>
+  const message = document.querySelector('[data-message]');
+  const server = document.querySelector<HTMLElement>('[data-server]')?.dataset.server;
+  fetch(`https://discord.com/api/guilds/${server}/widget.json`)
+    .then((response) => response.json())
+    .then(({ instant_invite: invite }: { instant_invite?: string }) => {
+      if (!invite || !/^https:\/\/(discord\.gg|discord\.com\/invite)\/[\w-]+$/.test(invite)) throw new Error();
+      location.replace(invite);
+    })
+    .catch(() => {
+      if (message) message.textContent = 'Discord isn\u2019t answering right now. Wait a minute, then try again.';
+    });
+</script>
