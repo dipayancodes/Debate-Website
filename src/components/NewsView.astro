@@ -1,6 +1,5 @@
 ---
-/* One day of news, exactly as the channel carried it: every story, grouped by
-   subject, each with links to the reports it came from. */
+/* One day of news as the channel carried it: every story, grouped by subject. */
 import type { Digest } from '../lib/discord';
 import { longDate, shortDate } from '../lib/dates';
 import { joinPath } from '../data/site';
@@ -21,7 +20,7 @@ const dayHref = (date: string) => (date === latest ? '/news' : `/news/${date}`);
     as posted in the news channel on our Discord.
   </p>
   <p class="mt-sm max-w-copy text-caption text-ink-muted-48">
-    The summaries are written automatically from the linked reports. Open the report before you quote one.
+    The summaries are written automatically from news reports, so check a fact before you quote it.
   </p>
   {days.length > 1 && (
     <nav class="mt-lg flex flex-wrap gap-xs" aria-label="Other days">
@@ -58,24 +57,15 @@ const dayHref = (date: string) => (date === latest ? '/news' : `/news/${date}`);
     </ul>
   </nav>
 
-  <div class="max-lg:mt-xl">
+  <div class="min-w-0 max-lg:mt-xl">
     {digest.sections.map((section) => (
       <section id={section.slug} class="scroll-mt-[3rem] border-t border-ink pb-xxl pt-md lg:scroll-mt-0" data-subject>
         <h2 class="text-tagline text-primary">{section.name}</h2>
         <div class="mt-sm grid gap-x-xl gap-y-xl md:grid-cols-2">
           {section.stories.map((story, index) => (
-            <article class:list={[index === 0 && 'md:col-span-2']}>
+            <article class:list={['posted', index === 0 && 'md:col-span-2']}>
               <h3 class:list={['text-ink', index === 0 ? 'max-w-[32ch] text-display-md' : 'text-tagline']}>{story.title}</h3>
               <p class="mt-xs max-w-copy text-body text-ink-muted-80">{story.body}</p>
-              {story.links.length > 0 && (
-                <p class="mt-sm flex flex-wrap gap-x-md gap-y-xxs text-caption">
-                  {story.links.map((link) => (
-                    <a href={link.url} target="_blank" rel="noopener" class="textlink">
-                      {link.name}<span class="sr-only"> (opens in a new tab)</span>
-                    </a>
-                  ))}
-                </p>
-              )}
             </article>
           ))}
         </div>

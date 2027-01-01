@@ -120,12 +120,11 @@ shareFor(Astro.response.headers, topics.ok && news.ok && community !== null);
         </div>
         <ul class="mt-xl grid gap-x-xl gap-y-lg sm:grid-cols-2 lg:grid-cols-3">
           {headlines.map(({ section, story }) => (
-            <li class="border-t border-ink pt-md">
+            <li class="posted border-t border-ink pt-md">
               <p class="text-caption text-ink-muted-48">{section.name}</p>
               <h3 class="mt-xxs text-tagline text-ink">
                 <a href={`/news#${section.slug}`} class="underline-offset-4 hover:underline">{story.title}</a>
               </h3>
-              {story.links[0] && <p class="mt-xs text-caption text-ink-muted-80">{story.links.map((l) => l.name).join(', ')}</p>}
             </li>
           ))}
         </ul>

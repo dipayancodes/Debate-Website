@@ -95,6 +95,13 @@ html:not(.js) [data-needs-js] {
   padding-inline: var(--spacing-gutter);
 }
 
+/* Text that comes from the Discord posts. Nobody checks it for length, so a long
+   word or address breaks across lines instead of widening the page on a phone. */
+@utility posted {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Controls share one height, so a row of them always lines up and every one
    of them is big enough to press on a phone. */
 @utility control {

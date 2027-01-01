@@ -18,8 +18,8 @@ shareFor(Astro.response.headers, ok);
   title="News to argue about"
   description={
     digest
-      ? `${digest.storyCount} stories for ${longDate(digest.date)}, grouped by subject in plain English, each with links to the original reports.`
-      : 'The day\u2019s news grouped by subject, in plain English, with links to the original reports.'
+      ? `${digest.storyCount} stories for ${longDate(digest.date)}, grouped by subject and explained in plain English.`
+      : 'The day\u2019s news, grouped by subject and explained in plain English.'
   }
 >
   {digest ? (
@@ -28,7 +28,7 @@ shareFor(Astro.response.headers, ok);
     <PageHead title="News">
       <p>
         Every day our Discord gets a round-up of the news in plain English: politics, law, science, sport and eleven more
-        subjects, each story with links to the original reports.
+        subjects, each story explained in a few sentences.
       </p>
       <div slot="after" class="mt-xl"><JoinButton>Read it on Discord</JoinButton></div>
     </PageHead>

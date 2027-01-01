@@ -6,7 +6,6 @@
    value is plain text or a checked http(s) address. */
 
 import { parseLongDate, toIsoDay } from '../dates.ts';
-import { outletName } from './outlets.ts';
 
 /** The parts of a Discord message this site looks at. */
 export interface RawMessage {
@@ -36,8 +35,9 @@ export interface Topic {
 
 export interface Story {
   title: string;
+  /** Names the story's own page, once per day. */
+  slug: string;
   body: string;
-  links: Link[];
 }
 
 export interface NewsSection {
@@ -84,7 +84,12 @@ export function safeUrl(value: string): string | null {
 }
 
 const slugify = (text: string) =>
-  text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f'\u2018\u2019]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 
 const isBullet = (line: string) => /^[•\-–*]\s+/.test(line);
 const unbullet = (line: string) => plain(line.replace(/^[•\-–*]\s+/, ''));
@@ -205,6 +210,36 @@ const sectionName = (heading: string) => {
 
 const DIGEST_HEADER = /\d+\s+stor(?:y|ies)\s+across\s+\d+\s+topics?/i;
 
+/* The site tells the story and leaves out where it was read: no outlet names
+   and no addresses. They sit on the last line of each story in the channel. */
+const SOURCES_LINE = /^[\s*_>#-]*sources?\s*:/i;
+const SOURCES_AT_END = /\s*\bsources?\s*:(?=[^.!?]*https?:\/\/).*$/is;
+const MARKDOWN_LINK = /\[[^\]]*\]\(<?https?:\/\/[^)\s>]+>?\)/g;
+const ADDRESS = /<?\bhttps?:\/\/[^\s<>]+>?/g;
+
+const linkWords = (link: string) => link.slice(1, link.indexOf(']'));
+
+/** True for a line made of links and separators and nothing else. */
+const isOnlyLinks = (line: string) =>
+  /https?:\/\//.test(line) && !/[\p{L}\p{N}]/u.test(line.replace(MARKDOWN_LINK, '').replace(ADDRESS, ''));
+
+/** A headline without the writer's name that some outlets put behind a bar. */
+const headline = (text: string) => plain(text.replace(ADDRESS, '')).replace(/^(.{20,}?)\s+\|\s+[^|]{2,40}$/, '$1');
+
+function storyText(lines: string[]): string {
+  const kept: string[] = [];
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (SOURCES_LINE.test(line)) break;
+    if (line && !isOnlyLinks(line)) kept.push(line);
+  }
+  const text = plain(kept.join(' ').replace(SOURCES_AT_END, '').replace(MARKDOWN_LINK, linkWords).replace(ADDRESS, ''))
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .replace(/[\s\u00b7|,;]+$/, '');
+  // Some reports arrive cut off in the middle of a sentence. Say so.
+  return /[\p{L}\p{N}]$/u.test(text) ? `${text}\u2026` : text;
+}
+
 /** The opening message of a day's digest. Returns the day it covers. */
 export function parseDigestHeader(message: RawMessage): string | null {
   if (!isAutomatedPost(message)) return null;
@@ -225,21 +260,7 @@ export function parseNewsSection(message: RawMessage): NewsSection | null {
 
   for (const block of text.split(/^##\s+/m).slice(1)) {
     const [title = '', ...rest] = block.split('\n');
-    const body: string[] = [];
-    const links: Link[] = [];
-    for (const raw of rest) {
-      const line = raw.trim();
-      // The link line is made of addresses and separators and nothing else.
-      if (/^<?https?:\/\/\S+$/.test(line.split(/\s+·\s+/)[0] ?? '')) {
-        for (const found of line.matchAll(/https?:\/\/[^\s<>]+/g)) {
-          const url = safeUrl(found[0]);
-          if (url && !links.some((l) => l.url === url)) links.push({ name: outletName(url), url });
-        }
-      } else if (line) {
-        body.push(line);
-      }
-    }
-    const story = { title: plain(title), body: plain(body.join(' ')), links };
+    const story = { title: headline(title), slug: '', body: storyText(rest) };
     if (story.title && story.body) stories.push(story);
   }
 
@@ -267,7 +288,22 @@ export function parseDigests(messages: RawMessage[]): Digest[] {
     current.storyCount += section.stories.length;
   }
 
-  return [...byDate.values()].filter((d) => d.storyCount > 0).sort((a, b) => b.date.localeCompare(a.date));
+  const digests = [...byDate.values()].filter((d) => d.storyCount > 0);
+  digests.forEach(nameStories);
+  return digests.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Gives every story of a day an address of its own, short enough to share. */
+function nameStories(digest: Digest) {
+  const taken = new Set<string>();
+  for (const story of digest.sections.flatMap((section) => section.stories)) {
+    const whole = slugify(story.title) || 'story';
+    const base = whole.length <= 70 ? whole : whole.slice(0, 71).replace(/-[^-]*$/, '');
+    let slug = base;
+    for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+    taken.add(slug);
+    story.slug = slug;
+  }
 }
 
 /* ---------- ordering ---------- */

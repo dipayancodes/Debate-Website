@@ -125,13 +125,58 @@ test('a subject split over two posts becomes one section', () => {
   assert.equal(today.sections.filter((s) => s.slug === 'international-relations').length, 1);
 });
 
-test('a story has its headline, its text and named links', () => {
+test('a story has its headline and its text', () => {
   const [today] = parseDigests(posts.news);
   const story = today.sections.at(-1)!.stories[0];
   assert.equal(story.title, 'Sample: council publishes plan for cheaper youth tickets');
   assert.match(story.body, /^This is sample text.*in the spring\.$/);
-  assert.deepEqual(story.links.map((l) => l.name), ['BBC News', 'The Guardian']);
-  assert.ok(today.sections.at(-1)!.stories.some((s) => s.links[0].name === 'Full report on Google News'));
+  assert.equal(story.slug, 'sample-council-publishes-plan-for-cheaper-youth-tickets');
+});
+
+test('no source and no address reaches the site, in any shape the channel has used', () => {
+  const text = 'The council said the source: a cracked pipe, was found. Work starts on Monday.';
+  const endings = [
+    '',
+    '\nSource: Sample Herald <https://www.example.com/article/10985258>',
+    '\nSources: Sample Herald <https://www.example.com/a> \u00b7 The Example <http://example.org/b?c=d&e=f> \u00b7 Third <https://example.net/>',
+    '\n**Sources:** [Sample Herald](https://www.example.com/a), [The Example](<https://example.org/b>)',
+    '\n-# Source: Sample Herald https://www.example.com/a',
+    '\nhttps://www.example.com/a \u00b7 https://example.org/b',
+    '\n<https://www.example.com/a>',
+    '\n[Sample Herald](https://www.example.com/a) | [The Example](https://example.org/b)',
+    ' Source: Sample Herald <https://www.example.com/a>',
+    ' <https://www.example.com/a>',
+  ];
+  for (const ending of endings) {
+    const section = parseNewsSection(automated(`# POLITICS AND GOVERNMENT\n\n## Council mends a pipe\n${text}${ending}`));
+    assert.deepEqual(section?.stories, [{ title: 'Council mends a pipe', slug: '', body: text }], JSON.stringify(ending));
+  }
+});
+
+test('the next story is kept when the one before it ends with a source', () => {
+  const section = parseNewsSection(
+    automated('# SPORTS\n\n## First\nOne.\nSource: A <https://a.example/1>\n\n## Second\nTwo.\nSources: B <https://b.example/2> \u00b7 C <https://c.example/3>'),
+  );
+  assert.deepEqual(section?.stories.map((s) => [s.title, s.body]), [['First', 'One.'], ['Second', 'Two.']]);
+});
+
+test('a writer\u2019s name behind a bar is not part of the headline', () => {
+  const titleOf = (title: string) => parseNewsSection(automated(`# SPORTS\n\n## ${title}\nText.`))?.stories[0].title;
+  assert.equal(titleOf('A tournament that already feels like a moment in time | Sam Sample'), 'A tournament that already feels like a moment in time');
+  assert.equal(titleOf('1,000 goals would top any trophy - Sample'), '1,000 goals would top any trophy - Sample');
+  assert.equal(titleOf('Live | Sample'), 'Live | Sample');
+});
+
+test('every story of a day has an address of its own', () => {
+  const posts = ['Same headline', 'Same headline', '\u00c9lys\u00e9e\u2019s \u201cnew\u201d plan: 35% off', '\u6771\u4eac', `${'Very long headline that keeps going '.repeat(4)}`];
+  const [digest] = parseDigests([
+    automated('Good morning, Monday, 28 December 2026.\n5 stories across 1 topics, in plain English, with sources.', { id: '1' }),
+    automated(`# SPORTS\n\n${posts.map((t) => `## ${t}\nText.`).join('\n\n')}`, { id: '2' }),
+  ]);
+  const slugs = digest.sections[0].stories.map((s) => s.slug);
+  assert.deepEqual(slugs.slice(0, 4), ['same-headline', 'same-headline-2', 'elysees-new-plan-35-off', 'story']);
+  assert.ok(slugs[4].length <= 70 && !slugs[4].endsWith('-'), slugs[4]);
+  assert.equal(new Set(slugs).size, slugs.length);
 });
 
 test('the opening post is not mistaken for a subject, or the other way round', () => {
