@@ -103,7 +103,7 @@ the site does this ahead of time, so the first reader doesn't wait (`crons` in `
 
 ### The site's own collection
 
-About one story in six has no photo it may show. It gets one from `src/data/photos.json`:
+About one story in ten has no photo it may show. It gets one from `src/data/photos.json`:
 about 1,100 photos from Wikimedia Commons, each free to use as long as the photographer is
 named. Every one was looked at by hand, and none is a portrait.
 
