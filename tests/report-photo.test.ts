@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { allows, isPublic, isSameStory, isUsable, pictureIn, reportPhoto } from '../src/lib/report-photo.ts';
+import { feeds, leftOut } from '../src/data/outlets.ts';
+import { allows, isPublic, isSameStory, isUsable, pictureIn, picturesInFeed, reportPhoto } from '../src/lib/report-photo.ts';
+import { within } from '../src/lib/shared-memory.ts';
 
 const PAGE = 'https://www.example.com/news/floods-in-example-town';
 const head = (...tags: string[]) => `<!doctype html><html><head><title>x</title>${tags.join('')}</head><body>`;
@@ -89,6 +91,44 @@ test('a second report only counts when it tells the same story', () => {
   assert.ok(!isSameStory(canada, ''));
 });
 
+test('a news feed gives each report its picture, in the best size it has', () => {
+  const item = (link: string, ...media: string[]) => `<item><title><![CDATA[Floods reach Example Town]]></title><link>${link}</link>${media.join('')}</item>`;
+  const feed = `<?xml version="1.0"?><rss><channel><title>Example</title><link>https://www.example.com/</link>${[
+    item('https://www.example.com/a?utm=1',
+      '<media:content url="https://cdn.example.com/huge-street.jpg" medium="image" width="4095" height="2730"/>',
+      '<media:content url="https://cdn.example.com/good-street.jpg?s=1&amp;w=2" medium="image" width="1280"/>',
+      '<media:thumbnail url="https://cdn.example.com/small-street.jpg" width="320"/>'),
+    item('https://www.example.com/b/', '<enclosure url="http://cdn.example.com/river.jpg" type="image/jpeg" length="1"/>', '<media:content url="https://cdn.example.com/huge-river.jpg" medium="image" width="5000"/>'),
+    item('https://www.example.com/c', '<enclosure url="https://cdn.example.com/interview.mp3" type="audio/mpeg"/>'),
+    item('https://www.example.com/d', '<media:thumbnail url="https://cdn.example.com/tiny-bridge.jpg" width="120"/>'),
+    item('https://www.example.com/e'),
+  ].join('')}</channel></rss>`;
+  const pictures = picturesInFeed(feed);
+  assert.deepEqual([...pictures].map(([link, { src }]) => [link, src]), [
+    ['example.com/a', 'https://cdn.example.com/good-street.jpg?s=1&w=2'],
+    ['example.com/b', 'https://cdn.example.com/river.jpg'],
+  ]);
+  assert.equal(pictures.get('example.com/a')?.title, 'Floods reach Example Town');
+  const atom = '<feed><entry><title>A &amp; B</title><link rel="alternate" href="https://www.example.com/f"/><media:content url="https://cdn.example.com/f-street.jpg" type="image/jpeg"/></entry></feed>';
+  assert.deepEqual(picturesInFeed(atom).get('example.com/f'), { src: 'https://cdn.example.com/f-street.jpg', title: 'A & B' });
+  assert.equal(picturesInFeed('<html>not a feed</html>').size, 0);
+});
+
+test('every feed belongs to an outlet that is not left out', () => {
+  for (const [site, addresses] of Object.entries(feeds)) {
+    assert.ok(!leftOut.includes(site), site);
+    for (const address of addresses) assert.ok(isPublic(address) && address.startsWith('https://'), address);
+  }
+});
+
+test('nobody waits longer than they should', async () => {
+  const started = Date.now();
+  assert.equal(await within(40, new Promise(() => {}), 'late'), 'late');
+  assert.ok(Date.now() - started < 400);
+  assert.equal(await within(400, Promise.resolve('in time'), 'late'), 'in time');
+  assert.equal(await within(400, Promise.reject(new Error('no')), 'late'), 'late');
+});
+
 /* ---------- with an invented web ---------- */
 
 const realFetch = globalThis.fetch;
@@ -154,6 +194,29 @@ test('redirects are followed, but never into a private network', async () => {
 
   web({ 'https://eight.example.com/a': to('https://eight.example.com/a') });
   assert.equal((await reportPhoto(story('https://eight.example.com/a'))).photo, null);
+});
+
+test('an outlet with a feed is asked there first, once for all its stories', async () => {
+  const feed = 'https://thediplomat.com/feed/';
+  const item = (n: number) => `<item><title>Story ${n}</title><link>https://thediplomat.com/2027/01/${n}/</link><media:content medium="image" width="600" url="https://images.thediplomat.com/street-${n}.jpg"/></item>`;
+  const asked = web({ [feed]: `<rss>${item(1)}${item(2)}</rss>`, 'https://thediplomat.com/2027/01/3/': head(image('https://images.thediplomat.com/street-3.jpg')) });
+  const answers = await Promise.all([1, 2, 3].map((n) => reportPhoto(story(`https://thediplomat.com/2027/01/${n}/`))));
+  assert.deepEqual(answers.map(({ photo }) => photo?.src), [1, 2, 3].map((n) => `https://images.thediplomat.com/street-${n}.jpg`));
+  assert.deepEqual(asked.filter((address) => address === feed).length, 1);
+  assert.ok(!asked.includes('https://thediplomat.com/2027/01/1/'), 'the page itself is left alone');
+  assert.ok(asked.includes('https://thediplomat.com/2027/01/3/'), 'a story the feed no longer lists is read from its page');
+});
+
+test('an outlet that asks for its photos to go loses them at once', async () => {
+  const url = 'https://twelve.example.com/a';
+  web({ [url]: head(image(PHOTO)) });
+  assert.ok((await reportPhoto(story(url))).photo);
+  leftOut.push('twelve.example.com');
+  try {
+    assert.deepEqual(await reportPhoto(story(url)), { photo: null, settled: true });
+  } finally {
+    leftOut.pop();
+  }
 });
 
 test('an outlet that is down is asked again later, one that says no is not', async () => {

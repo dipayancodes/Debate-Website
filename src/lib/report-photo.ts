@@ -1,25 +1,21 @@
 /* The photo a news outlet publishes with its own report.
 
    Outlets name one picture per report for link previews, the cards that appear
-   when somebody shares the link. This finds the address of that picture. The
-   picture is never copied to this site: it loads from the outlet, with the
-   outlet's name and a link to the report beside it on the story's page.
+   when somebody shares the link. Some put it in a news feed as well. This finds
+   the address of that picture. The picture is never copied to this site: it loads
+   from the outlet, with the outlet's name and a link to the report beside it on
+   the story's page.
 
    The outlet has the last word. Its photo is left out when
    - its robots.txt keeps programs away from the report;
    - the report asks for no image previews, or only for small ones;
-   - it is on the list below.
+   - it is listed under `leftOut` in src/data/outlets.ts.
    And because the picture comes from the outlet itself, the outlet can refuse it
    at any moment. The story then gets a photo from this site's own library. */
 
+import { feeds, leftOut } from '../data/outlets.ts';
 import type { Report, Story } from './discord/parse.ts';
-
-/** Sites whose photos are never shown. The ones listed here live from selling
-    photos. When an outlet asks for its photos to go, add its address here. */
-const LEFT_OUT = [
-  'apnews.com', 'reuters.com', 'afp.com', 'epa.eu', 'dpa.com', 'aninews.in', 'ptinews.com', 'ians.in', 'kyodonews.net', 'yna.co.kr',
-  'gettyimages.com', 'alamy.com', 'shutterstock.com',
-];
+import { keep, recall } from './shared-memory.ts';
 
 export interface ReportPhoto {
   /** Its address at the outlet. */
@@ -40,12 +36,13 @@ export interface Answer {
 /** Says who is asking, so an outlet can turn this site away by name. */
 const NAME = 'DebateToday';
 const HEADERS = { 'User-Agent': `${NAME}/1.0 (+https://www.debatetoday.org)`, 'Accept-Language': 'en' };
-const ROBOTS_MS = 2500;
-const PAGE_MS = 5000;
-const ALL_MS = 8000;
+const ROBOTS_MS = 4000;
+const PAGE_MS = 6000;
+const ALL_MS = 10_000;
 const MOST_HOPS = 5;
 /** The picture is named at the top of a page. */
 const MOST_TEXT = 600_000;
+const MOST_FEED = 3_000_000;
 
 /* ---------- reading what an outlet says ---------- */
 
@@ -66,10 +63,8 @@ export function isPublic(address: string): boolean {
   );
 }
 
-const isLeftOut = (address: string) => {
-  const host = new URL(address).hostname;
-  return LEFT_OUT.some((site) => host === site || host.endsWith(`.${site}`));
-};
+const isAt = (site: string, address: string) => `.${new URL(address).hostname}`.endsWith(`.${site}`);
+const isLeftOut = (address: string) => leftOut.some((site) => isAt(site, address));
 
 /** Whether a robots.txt lets this site read an address. The longest rule that fits decides. */
 export function allows(robots: string, address: string): boolean {
@@ -113,14 +108,18 @@ const decoded = (text: string) =>
     return code ? (code <= 0x10ffff ? String.fromCodePoint(code) : '') : (ENTITIES[name?.toLowerCase()] ?? whole);
   });
 
+const attributesOf = (tag: string) =>
+  new Map(
+    [...tag.matchAll(/([a-z:_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)].map(
+      ([, key, double, single, bare]) => [key.toLowerCase(), decoded(double ?? single ?? bare ?? '').trim()] as const,
+    ),
+  );
+
 /** What a page says about itself, by name. The first of each name counts, except for robots, where all do. */
 function metaOf(page: string): Map<string, string> {
   const meta = new Map<string, string>();
   for (const [tag] of page.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<meta\s(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) {
-    const found = new Map<string, string>();
-    for (const [, key, double, single, bare] of tag.matchAll(/([a-z:_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)) {
-      found.set(key.toLowerCase(), decoded(double ?? single ?? bare ?? '').trim());
-    }
+    const found = attributesOf(tag);
     const name = (found.get('property') ?? found.get('name') ?? '').toLowerCase();
     const content = found.get('content');
     if (!name || !content) continue;
@@ -200,6 +199,34 @@ export function pictureIn(page: string, address: string, { headline = '', robots
   return null;
 }
 
+/** The same report, whatever is added to its address to count visitors. */
+const plainAddress = (address: string) => {
+  const { hostname, pathname } = new URL(address);
+  return hostname.replace(/^www\./, '') + pathname.replace(/\/$/, '');
+};
+
+/** Wide enough for the top of a page and no heavier than it needs to be. */
+const IDEAL = [600, 2000] as const;
+const fitness = (width: number) => (!width ? 2 : width < IDEAL[0] ? 0 : width > IDEAL[1] ? 1 : 3);
+
+/** The pictures in a news feed, by the report each one belongs to. */
+export function picturesInFeed(feed: string): Map<string, { src: string; title: string }> {
+  const pictures = new Map<string, { src: string; title: string }>();
+  for (const [item] of feed.matchAll(/<(item|entry)[\s>][\s\S]*?<\/\1>/g)) {
+    const link = decoded(/<link[^>]*>\s*(?:<!\[CDATA\[)?\s*(https?:[^\s<\]]+)/.exec(item)?.[1] ?? /<link[^>]*\shref=["']([^"']+)/.exec(item)?.[1] ?? '');
+    if (!isPublic(link)) continue;
+    const [best] = [...item.matchAll(/<(media:content|media:thumbnail|enclosure)\b[^>]*>/g)]
+      .map(([tag, name]) => ({ name, attributes: attributesOf(tag) }))
+      .filter(({ name, attributes }) => name === 'media:thumbnail' || attributes.get('medium') === 'image' || attributes.get('type')?.startsWith('image/'))
+      .map(({ attributes }) => ({ src: (attributes.get('url') ?? '').replace(/^http:/, 'https:'), width: Number(attributes.get('width')) || 0 }))
+      .filter(({ src, width }) => isUsable(src, link) && !(width && width < 400))
+      .sort((a, b) => fitness(b.width) - fitness(a.width) || b.width - a.width);
+    const title = decoded(/<title[^>]*>\s*(?:<!\[CDATA\[)?([^<\]]*)/.exec(item)?.[1] ?? '').trim();
+    if (best) pictures.set(plainAddress(link), { src: best.src, title });
+  }
+  return pictures;
+}
+
 /* ---------- asking ---------- */
 
 /** The outlet has no photo for this site, and will not have one tomorrow either. */
@@ -223,8 +250,9 @@ async function open(address: string, accept: string, signal: AbortSignal, check:
 
 const isBusy = (status: number) => status >= 500 || status === 429;
 
-const A_DAY = 24 * 60 * 60 * 1000;
 const A_MOMENT = 5 * 60 * 1000;
+const AN_HOUR = 60 * 60 * 1000;
+const A_DAY = 24 * AN_HOUR;
 
 /** Remembers answers, and lets everyone who asks at the same time wait for the same one. */
 class Memory<T> {
@@ -289,7 +317,30 @@ async function topOf(response: Response): Promise<string> {
   return text;
 }
 
-async function photoAt({ outlet, url }: Report, headline?: string): Promise<ReportPhoto> {
+const feedsSeen = new Memory<ReturnType<typeof picturesInFeed>>(60);
+
+const readFeed = (address: string) =>
+  feedsSeen.get(
+    address,
+    async () => {
+      const { response } = await open(address, 'application/rss+xml, application/xml, text/xml', AbortSignal.timeout(PAGE_MS), mayRead);
+      if (response.ok) return picturesInFeed((await response.text()).slice(0, MOST_FEED));
+      await response.body?.cancel();
+      throw new NotNow(`feed answered ${response.status}.`);
+    },
+    () => 3 * A_MOMENT,
+  );
+
+async function photoInFeed({ outlet, url }: Report, headline?: string): Promise<ReportPhoto | null> {
+  const addresses = Object.entries(feeds).find(([site]) => isAt(site, url))?.[1] ?? [];
+  for (const address of addresses) {
+    const picture = (await readFeed(address).catch(() => null))?.get(plainAddress(url));
+    if (picture) return headline && !isSameStory(headline, picture.title) ? null : { src: picture.src, outlet, report: url };
+  }
+  return null;
+}
+
+async function photoOnPage({ outlet, url }: Report, headline?: string): Promise<ReportPhoto> {
   const { response, address } = await open(url, 'text/html', AbortSignal.timeout(PAGE_MS), mayRead);
   if (!response.ok) {
     await response.body?.cancel();
@@ -301,27 +352,44 @@ async function photoAt({ outlet, url }: Report, headline?: string): Promise<Repo
   return { ...picture, outlet, report: url };
 }
 
+async function ask({ title, reports }: Pick<Story, 'title' | 'reports'>): Promise<Answer> {
+  const end = Date.now() + ALL_MS;
+  let settled = true;
+  for (const report of reports) {
+    if (Date.now() > end) return { photo: null, settled: false };
+    const headline = report === reports[0] ? undefined : title;
+    try {
+      return { photo: (await photoInFeed(report, headline)) ?? (await photoOnPage(report, headline)), settled: true };
+    } catch (error) {
+      const isFinal = error instanceof No;
+      settled &&= isFinal;
+      const reason = isFinal || error instanceof NotNow ? error.message : 'could not be reached in time.';
+      console.warn(`[photos] ${new URL(report.url).hostname} ${reason}`);
+    }
+  }
+  return { photo: null, settled };
+}
+
+/** A photo that was found is looked up again after a week, and a missing one after six hours. */
+const keepFor = ({ photo, settled }: Answer) => (photo ? 7 * A_DAY : settled ? 6 * AN_HOUR : A_MOMENT);
 const answers = new Memory<Answer>(600);
 
 /** The photo of the first report that has one to show. Never throws. */
-export const reportPhoto = ({ title, reports }: Pick<Story, 'title' | 'reports'>): Promise<Answer> =>
-  answers.get(
-    reports.map(({ url }) => url).join(' '),
+export async function reportPhoto(story: Pick<Story, 'title' | 'reports'>): Promise<Answer> {
+  if (!story.reports.length) return { photo: null, settled: true };
+  const key = `report-photo ${story.reports.map(({ url }) => url).join(' ')}`;
+  const answer = await answers.get(
+    key,
     async () => {
-      const end = Date.now() + ALL_MS;
-      let settled = true;
-      for (const report of reports) {
-        if (Date.now() > end) return { photo: null, settled: false };
-        try {
-          return { photo: await photoAt(report, report === reports[0] ? undefined : title), settled: true };
-        } catch (error) {
-          const isFinal = error instanceof No;
-          settled &&= isFinal;
-          const reason = isFinal || error instanceof NotNow ? error.message : 'could not be reached in time.';
-          console.warn(`[photos] ${new URL(report.url).hostname} ${reason}`);
-        }
-      }
-      return { photo: null, settled };
+      const known = await recall<Answer>(key);
+      if (known) return known;
+      const found = await ask(story);
+      if (found.settled) await keep(key, found, keepFor(found) / 1000);
+      return found;
     },
-    ({ settled }) => (settled ? A_DAY : A_MOMENT),
+    keepFor,
   );
+  // An outlet that was added to the list a minute ago is gone a minute later.
+  const { photo } = answer;
+  return photo && (isLeftOut(photo.report) || isLeftOut(photo.src)) ? { photo: null, settled: true } : answer;
+}
