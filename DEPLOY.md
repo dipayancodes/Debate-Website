@@ -32,9 +32,9 @@ only read two channels does the job and can do no harm.
 
 ### Add the token to Vercel
 
-1. Vercel, then the project, then **Settings**, then **Environment Variables**.
-2. Key: `DISCORD_BOT_TOKEN`. Value: the token. Mark it **Sensitive** and choose **Production**.
-3. Save, then **Deployments**, the three dots on the newest one, and **Redeploy**. A new
+1. Vercel, then the project, then **Environment Variables** in the menu on the left.
+2. Name: `DISCORD_BOT_TOKEN`. Value: the token. Type: **Secret**.
+3. **Save**, then **Deployments**, the three dots on the newest one, and **Redeploy**. A new
    variable only takes effect after a new deployment.
 
 ### If the topic or news doesn't appear
@@ -49,6 +49,10 @@ do.
 | posts arrive without their text | Turn on Message Content Intent for that bot |
 | the channel was not found | Update the ids in `src/lib/discord/config.ts` |
 | the widget answered 403 | Discord, Server Settings, Widget, turn it on. It supplies the online count and the invitation |
+
+A message that starts with `[photos]` means Wikimedia did not hand over a news photo at that
+moment. Nothing needs doing: the browser then gets it from there directly, and the site tries
+again a minute later.
 
 If a token ever leaks, reset it in the Developer Portal straight away and update the variable.
 

@@ -1,0 +1,139 @@
+---
+/* One story on a page that lists several: photo, headline, the start of the text.
+   The whole card is the link.
+
+   On a phone the first story of a subject fills the screen from edge to edge and
+   the others are rows with a small photo. On wider screens the look decides. */
+import NewsPhoto from './NewsPhoto.astro';
+import { storyPath } from '../lib/news';
+import type { Story } from '../lib/discord';
+import type { Photo } from '../lib/photos';
+
+interface Props {
+  story: Story;
+  photo: Photo;
+  date: string;
+  look: keyof typeof looks;
+  /** Written above the headline where the page does not already say it. */
+  subject?: string;
+  /** The photo at the top of the page, which should not wait its turn. */
+  first?: boolean;
+  /** A line above it for as long as it is a row under another story. */
+  ruled?: boolean;
+}
+
+const EDGE_TO_EDGE = 'max-sm:-mx-gutter';
+const SMALL = 'w-[min(6.75rem,32vw)] shrink-0 min-[26rem]:w-[8rem]';
+
+interface Look {
+  card: string;
+  frame: string;
+  sizes: string;
+  title: string;
+  text: string;
+  rule?: string;
+  crop?: string;
+}
+
+const looks = {
+  /** The first story of the day, photo above. */
+  lead: {
+    card: 'flex flex-col gap-md phone-sideways:grid phone-sideways:grid-cols-2 phone-sideways:gap-lg',
+    frame: EDGE_TO_EDGE,
+    sizes: '(min-width: 64rem) 46rem, (min-width: 40rem) 60vw, 66vw',
+    crop: 'lg:aspect-video',
+    title: 'text-display-lg',
+    text: 'mt-sm line-clamp-4 text-body lg:line-clamp-3 lg:text-lead',
+  },
+  /** The same, when its subject has no other story: photo beside the text. */
+  leadAlone: {
+    card: 'flex flex-col gap-md phone-sideways:grid phone-sideways:grid-cols-2 phone-sideways:gap-lg lg:grid lg:grid-cols-[7fr_5fr] lg:gap-xl',
+    frame: EDGE_TO_EDGE,
+    sizes: '(min-width: 64rem) 41rem, (min-width: 40rem) 60vw, 66vw',
+    title: 'text-display-lg',
+    text: 'mt-sm line-clamp-4 text-body lg:line-clamp-6 lg:text-lead',
+  },
+  /** The first story of a subject, with a list beside it. */
+  main: {
+    card: 'flex flex-col gap-sm sm:max-lg:grid sm:max-lg:grid-cols-2 sm:max-lg:gap-lg',
+    frame: EDGE_TO_EDGE,
+    sizes: '(min-width: 64rem) 34rem, (min-width: 40rem) 46vw, 42vw',
+    title: 'text-display-md',
+    text: 'mt-xs line-clamp-4 text-body',
+  },
+  /** One of two, side by side. */
+  half: {
+    card: 'flex flex-col gap-sm',
+    frame: EDGE_TO_EDGE,
+    sizes: '(min-width: 64rem) 34rem, (min-width: 40rem) 46vw, 42vw',
+    title: 'text-display-md',
+    text: 'mt-xs line-clamp-4 text-body',
+  },
+  otherHalf: {
+    card: 'flex flex-row-reverse gap-md sm:flex-col sm:gap-sm',
+    frame: `${SMALL} sm:w-full!`,
+    sizes: '(min-width: 64rem) 34rem, (min-width: 40rem) 46vw, 8rem',
+    title: 'text-body-strong sm:text-display-md',
+    text: 'mt-xxs line-clamp-3 text-caption sm:mt-xs sm:line-clamp-4 sm:text-body',
+    rule: 'max-sm:border-t max-sm:border-hairline max-sm:pt-md',
+  },
+  /** A row in a list. */
+  row: {
+    card: 'flex flex-row-reverse gap-md',
+    frame: `${SMALL} sm:w-[11rem]! lg:w-[9rem]!`,
+    sizes: '(min-width: 40rem) 11rem, 8rem',
+    title: 'text-body-strong sm:text-tagline',
+    text: 'mt-xxs line-clamp-3 text-caption',
+  },
+  /** A row that becomes a narrow column on a wide screen. */
+  column: {
+    card: 'flex flex-row-reverse gap-md lg:flex-col lg:gap-sm',
+    frame: `${SMALL} sm:w-[11rem]! lg:w-full!`,
+    sizes: '(min-width: 64rem) 22rem, (min-width: 40rem) 11rem, 8rem',
+    title: 'text-body-strong sm:text-tagline',
+    text: 'mt-xxs line-clamp-3 text-caption lg:mt-xs lg:line-clamp-[9]',
+    rule: 'max-lg:border-t max-lg:border-hairline max-lg:pt-md',
+  },
+  /** A row with a single line or two of text, for the home page. */
+  brief: {
+    card: 'flex flex-row-reverse gap-md',
+    frame: `${SMALL} sm:w-[11rem]! lg:w-[9rem]!`,
+    sizes: '(min-width: 40rem) 11rem, 8rem',
+    title: 'text-body-strong sm:text-tagline',
+    text: 'mt-xxs line-clamp-2 text-caption max-sm:hidden lg:hidden',
+  },
+  /** A row without text, for the list beside a story. */
+  short: {
+    card: 'flex flex-row-reverse gap-md',
+    frame: 'w-[min(6.75rem,32vw)] shrink-0',
+    sizes: '7rem',
+    title: 'text-body-strong',
+    text: 'hidden',
+  },
+  /** The only story of its subject. */
+  wide: {
+    card: 'flex flex-col gap-sm sm:grid sm:grid-cols-2 sm:gap-lg lg:gap-xl',
+    frame: EDGE_TO_EDGE,
+    sizes: '(min-width: 64rem) 34rem, (min-width: 40rem) 46vw, 42vw',
+    title: 'text-display-md',
+    text: 'mt-xs line-clamp-4 text-body lg:line-clamp-6',
+  },
+};
+
+const { story, photo, date, look, subject, first, ruled = false } = Astro.props;
+const { card, frame, sizes, title, text, rule = '', crop = '' }: Look = looks[look];
+const isSmall = ['otherHalf', 'row', 'column', 'brief', 'short'].includes(look);
+---
+
+<article class:list={['posted group relative', card, ruled && rule]}>
+  <div class={frame}>
+    <NewsPhoto photo={photo} sizes={sizes} first={first} class={`${isSmall ? 'rounded-xs sm:rounded-sm' : 'sm:rounded-sm'} ${crop}`} />
+  </div>
+  <div class="min-w-0 flex-1">
+    {subject && <p class="mb-xxs text-caption text-ink-muted-48">{subject}</p>}
+    <h3 class:list={['text-pretty text-ink', title]}>
+      <a href={storyPath(date, story)} class="underline-offset-4 after:absolute after:inset-0 group-hover:underline">{story.title}</a>
+    </h3>
+    <p class:list={['text-ink-muted-80', text]}>{story.body}</p>
+  </div>
+</article>

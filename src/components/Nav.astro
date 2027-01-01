@@ -9,11 +9,11 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
 ---
 
-<header class="sticky top-0 z-40 border-b border-hairline bg-canvas">
-  <nav class="wrap flex h-header items-center gap-sm max-[340px]:gap-xxs max-[340px]:px-sm" aria-label="Main">
+<header class="stays-in-view top-0 z-40 border-b border-hairline bg-canvas">
+  <nav class="wrap flex min-h-header flex-wrap items-center gap-x-sm max-[21.25rem]:gap-xxs max-[21.25rem]:px-sm" aria-label="Main">
     <a href="/" class="flex min-h-tap shrink-0 items-center gap-xs text-body-strong text-brand">
       <Logo height={30} />
-      Debate
+      <span class="max-[18.75rem]:sr-only">Debate</span>
     </a>
 
     <ul class="ml-auto hidden items-center gap-lg lg:flex">
@@ -30,9 +30,9 @@ const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`)
       ))}
     </ul>
 
-    <div class="-mr-sm ml-auto flex items-center gap-xxs max-[340px]:-mr-xs max-[340px]:gap-0 lg:ml-sm">
+    <div class="-mr-sm ml-auto flex items-center gap-xxs max-[21.25rem]:-mr-xs max-[21.25rem]:gap-0 lg:ml-sm">
       <JoinButton small>
-        <span class="sm:hidden">Join</span>
+        <span class="max-[14rem]:sr-only sm:hidden">Join</span>
         <span class="hidden sm:inline">Join the community</span>
       </JoinButton>
       <ThemeToggle />
@@ -42,7 +42,7 @@ const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`)
           <Icon name="menu" />
           <span class="sr-only">Menu</span>
         </summary>
-        <ul class="absolute right-0 top-full mt-xs w-[15rem] rounded-lg border border-hairline bg-canvas p-xs shadow-[0_12px_32px_-12px_var(--color-brand)]">
+        <ul class="absolute right-0 top-full mt-xs max-h-[calc(100dvh-4.5rem)] w-[15rem] overflow-y-auto rounded-lg border border-hairline bg-canvas p-xs shadow-[0_12px_32px_-12px_var(--color-brand)]">
           {[...mainLinks, ...moreLinks].map((link) => (
             <li>
               <a

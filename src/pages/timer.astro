@@ -23,7 +23,7 @@ const data = formats.map((f) => ({ name: f.name, slug: f.slug, phases: f.phases 
           {formats.map((format, index) => (
             <button
               type="button"
-              class="text-caption text-ink-muted-80 transition-colors hover:text-primary max-lg:chip max-lg:min-h-tap lg:-ml-px lg:border-l-2 lg:border-transparent lg:py-[0.4rem] lg:pl-md lg:text-left lg:aria-pressed:border-primary lg:aria-pressed:text-primary"
+              class="text-caption text-ink-muted-80 transition-colors hover:text-primary max-lg:chip max-lg:min-h-tap lg:-ml-px lg:border-l-2 lg:border-transparent lg:py-[0.4rem] lg:pl-md lg:text-left lg:pointer-coarse:min-h-tap lg:aria-pressed:border-primary lg:aria-pressed:text-primary"
               data-format={format.slug}
               aria-pressed={index === 0 ? 'true' : 'false'}
             >
@@ -38,7 +38,7 @@ const data = formats.map((f) => ({ name: f.name, slug: f.slug, phases: f.phases 
           <p class="text-display-md text-ink" id="timer-phase">{first.phases[0].name}</p>
           <p class="mt-xxs text-caption text-ink-muted-48" id="timer-position">Speech 1 of {first.phases.length}, {first.name}</p>
           <p
-            class="my-md text-[clamp(4.5rem,2rem+15vw,10rem)] font-semibold leading-none tracking-[-0.04em] tabular-nums text-ink"
+            class="my-md text-[min(clamp(4.5rem,2rem+15vw,10rem),26vw)] font-semibold leading-none tracking-[-0.04em] tabular-nums text-ink"
             id="timer-clock"
             role="timer"
           >
@@ -48,7 +48,7 @@ const data = formats.map((f) => ({ name: f.name, slug: f.slug, phases: f.phases 
             <div class="h-full w-full rounded-pill bg-primary" id="timer-bar"></div>
           </div>
           <div class="mt-xl flex flex-wrap justify-center gap-xs">
-            <button type="button" class="control control-primary min-w-[8.5rem]" id="timer-start">Start</button>
+            <button type="button" class="control control-primary min-w-[8.5rem] max-[30rem]:basis-full" id="timer-start">Start</button>
             <button type="button" class="control control-ghost" id="timer-next">Next speech</button>
             <button type="button" class="control control-ghost" id="timer-reset">Reset</button>
           </div>
@@ -80,7 +80,7 @@ const data = formats.map((f) => ({ name: f.name, slug: f.slug, phases: f.phases 
       <ul class="mt-xl grid gap-x-xl gap-y-xl sm:grid-cols-2 lg:grid-cols-3">
         {formats.map((format) => (
           <li class="border-t border-ink pt-md">
-            <h3 class="flex items-baseline justify-between gap-sm">
+            <h3 class="flex flex-wrap items-baseline justify-between gap-x-sm">
               <a href={`/formats#${format.slug}`} class="text-tagline text-ink underline-offset-4 hover:underline">{format.name}</a>
               <span class="text-caption tabular-nums text-ink-muted-48">{minutes(totalSeconds(format))}</span>
             </h3>

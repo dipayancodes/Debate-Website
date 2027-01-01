@@ -5,11 +5,13 @@ import Icon from '../components/Icon.astro';
 import JoinButton from '../components/JoinButton.astro';
 import MotionPicker from '../components/MotionPicker.astro';
 import ServerPanel from '../components/ServerPanel.astro';
+import StoryCard from '../components/StoryCard.astro';
 import { formats, minutes, site, totalSeconds } from '../data/site';
 import { tools } from '../data/tools';
 import { shareFor } from '../lib/cache-control';
 import { longDate, toIsoDay } from '../lib/dates';
 import { getCommunity, getNews, getTopics } from '../lib/discord';
+import { photosFor } from '../lib/photos';
 
 export const prerender = false;
 
@@ -17,8 +19,10 @@ const [community, topics, news] = await Promise.all([getCommunity(), getTopics()
 const topic = topics.items[0];
 const digest = news.items[0];
 const isToday = topic?.date === toIsoDay(new Date());
-// One headline from each of the first six subjects, so no single subject fills the page.
-const headlines = digest?.sections.slice(0, 6).map((section) => ({ section, story: section.stories[0] })) ?? [];
+// The first story of each of the first five subjects, so no single subject fills the page.
+const photos = digest && photosFor(digest);
+const [lead, ...others] =
+  digest?.sections.slice(0, 5).map(({ name, stories: [story] }) => ({ subject: name, story, photo: photos!.get(story.slug)! })) ?? [];
 
 shareFor(Astro.response.headers, topics.ok && news.ok && community !== null);
 ---
@@ -108,7 +112,7 @@ shareFor(Astro.response.headers, topics.ok && news.ok && community !== null);
   </section>
 
   <!-- News -->
-  {digest && headlines.length > 0 && (
+  {digest && lead && (
     <section class="bg-canvas-parchment" aria-labelledby="news">
       <div class="wrap py-section">
         <div class="flex flex-wrap items-end justify-between gap-md">
@@ -118,16 +122,16 @@ shareFor(Astro.response.headers, topics.ok && news.ok && community !== null);
           </div>
           <a href="/news" class="control control-ghost">Read all {digest.storyCount} stories</a>
         </div>
-        <ul class="mt-xl grid gap-x-xl gap-y-lg sm:grid-cols-2 lg:grid-cols-3">
-          {headlines.map(({ section, story }) => (
-            <li class="posted border-t border-ink pt-md">
-              <p class="text-caption text-ink-muted-48">{section.name}</p>
-              <h3 class="mt-xxs text-tagline text-ink">
-                <a href={`/news#${section.slug}`} class="underline-offset-4 hover:underline">{story.title}</a>
-              </h3>
-            </li>
-          ))}
-        </ul>
+        <div class="mt-xl grid gap-x-xl gap-y-lg lg:grid-cols-2">
+          <StoryCard {...lead} date={digest.date} look="main" />
+          {others.length > 0 && (
+            <ul class="divide-y divide-hairline self-start max-lg:border-t max-lg:border-hairline">
+              {others.map((story) => (
+                <li class="py-md last:pb-0 lg:first:pt-0"><StoryCard {...story} date={digest.date} look="brief" /></li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </section>
   )}
@@ -176,7 +180,7 @@ shareFor(Astro.response.headers, topics.ok && news.ok && community !== null);
       <ul class="grid gap-x-xl sm:grid-cols-2">
         {formats.map((format) => (
           <li class="border-t border-hairline">
-            <a href={`/formats#${format.slug}`} class="group flex items-baseline justify-between gap-md py-md">
+            <a href={`/formats#${format.slug}`} class="group flex items-baseline justify-between gap-x-md py-md max-[16rem]:flex-wrap">
               <span>
                 <span class="block text-body-strong text-ink group-hover:text-primary">{format.name}</span>
                 <span class="block text-caption text-ink-muted-80">{format.speakers}</span>

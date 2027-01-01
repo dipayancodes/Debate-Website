@@ -1,0 +1,38 @@
+---
+/* Who took every photo the news pages can use, where it comes from and on what
+   terms. The licences ask for this. */
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { allGroups, licenceUrl, pageOf } from '../../lib/photos';
+
+const groups = [...allGroups()].sort((a, b) => a.shows.localeCompare(b.shows, 'en'));
+const total = groups.reduce((sum, group) => sum + group.files.length, 0);
+---
+
+<Base title="Photo credits" description="Who took the photos on the news pages, and the licence each one is shared under." hidden>
+  <PageHead title="Photo credits">
+    <p>
+      The news pages use {total.toLocaleString('en-GB')} photos that their makers share freely on Wikimedia Commons. They
+      are file photos of places and subjects, cropped to fit the page, and never pictures of the event in a story.
+    </p>
+  </PageHead>
+  <div class="wrap pb-section">
+    <dl class="divide-y divide-hairline border-y border-hairline">
+      {groups.map((group) => (
+        <div class="grid gap-x-xl py-xs sm:grid-cols-2">
+          <dt class="text-body text-ink">{group.shows}</dt>
+          <dd class="posted text-caption text-ink-muted-80">
+            {group.files.map(([, by, licence], n) => (
+              <span class="flex flex-wrap items-center gap-x-sm">
+                <a href={pageOf(`${group.id}-${n + 1}`)} rel="noopener" class="textlink inline-flex min-h-[1.75rem] min-w-[1.5rem] items-center">{by || 'Unknown author'}</a>
+                {licenceUrl(licence)
+                  ? <a href={licenceUrl(licence)} rel="noopener license" class="textlink inline-flex min-h-[1.75rem] min-w-[1.5rem] items-center">{licence}</a>
+                  : <span>{licence}</span>}
+              </span>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+</Base>

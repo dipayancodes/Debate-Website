@@ -6,8 +6,8 @@ const year = new Date().getUTCFullYear();
 
 <footer class="border-t border-hairline bg-canvas text-ink-muted-80">
   <div class="wrap py-xxl">
-    <div class="grid gap-xl sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
-      <div>
+    <div class="grid grid-cols-2 gap-x-lg gap-y-xl sm:grid-cols-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
+      <div class="col-span-full lg:col-span-1">
         <p class="flex items-center gap-xs text-body-strong text-brand"><Logo height={30} /> Debate</p>
         <p class="mt-sm max-w-[34ch] text-caption">
           An English-language Discord community for people who like a good argument.
@@ -22,7 +22,7 @@ const year = new Date().getUTCFullYear();
                 <a
                   href={link.href}
                   rel={link.href === '/join' ? 'nofollow' : undefined}
-                  class="inline-flex min-h-[2.25rem] items-center text-caption transition-colors hover:text-primary"
+                  class="inline-flex min-h-[2.25rem] items-center text-caption transition-colors hover:text-primary pointer-coarse:min-h-tap"
                 >
                   {link.label}
                 </a>

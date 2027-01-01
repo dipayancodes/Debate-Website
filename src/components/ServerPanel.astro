@@ -46,12 +46,12 @@ const places: { icon: IconName; name: string; note: string; href: string }[] = [
 ---
 
 <div class="text-on-dark">
-  <div class="flex items-center justify-between gap-md">
+  <div class="flex flex-wrap items-center justify-between gap-x-md gap-y-xs">
     <p class="flex items-center gap-sm text-tagline"><Logo height={40} /> Inside the server</p>
     {community && community.online > 0 && (
-      <p class="flex items-center gap-xs text-caption text-body-muted">
+      <p class="flex items-center gap-xs whitespace-nowrap text-caption text-body-muted">
         <span class="h-[0.5rem] w-[0.5rem] rounded-full bg-live-on-navy" aria-hidden="true"></span>
-        {community.online} online now
+        <span>{community.online} online<span class="max-[25rem]:hidden"> now</span></span>
       </p>
     )}
   </div>

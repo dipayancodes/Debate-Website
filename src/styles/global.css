@@ -7,6 +7,9 @@
 /* Use the token utilities (bg-canvas-parchment, text-display-lg, rounded-lg,
    py-section) rather than raw hex, px or font values. */
 
+/* A phone held sideways: wide, and very short. */
+@custom-variant phone-sideways (@media (max-height: 30rem) and (min-width: 30rem));
+
 @font-face {
   font-family: "Inter Fallback";
   src: local("Arial");
@@ -22,6 +25,20 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* On a very wide screen everything grows a little, so that the page does not
+     look lost in the middle of it. */
+  @media (min-width: 112rem) {
+    html {
+      font-size: 106.25%;
+    }
+  }
+  @media (min-width: 140rem) {
+    html {
+      font-size: 118.75%;
+    }
   }
 
   body {
@@ -47,6 +64,11 @@
   button,
   summary {
     cursor: pointer;
+  }
+
+  /* A column never grows past its share of the page, whatever is in it. */
+  :where(.grid) > * {
+    min-width: 0;
   }
 
   ::selection {
@@ -102,6 +124,25 @@ html:not(.js) [data-needs-js] {
   overflow-wrap: anywhere;
 }
 
+/* A row that is wider than a phone. It scrolls sideways by itself, so the page never does. */
+@utility sideways {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* A bar that stays at the top while the page moves under it. On a phone held
+   sideways there is no height to spare, so there it scrolls away. */
+@utility stays-in-view {
+  position: sticky;
+  @media (max-height: 30rem) {
+    position: static;
+  }
+}
+
 /* Controls share one height, so a row of them always lines up and every one
    of them is big enough to press on a phone. */
 @utility control {
@@ -110,7 +151,7 @@ html:not(.js) [data-needs-js] {
   justify-content: center;
   gap: var(--spacing-xs);
   min-height: var(--spacing-tap);
-  padding: 0.5rem 1.25rem;
+  padding: 0.5rem min(1.25rem, 5vw);
   border-radius: var(--radius-pill);
   border: 1px solid transparent;
   font-size: var(--text-body);
@@ -133,7 +174,7 @@ html:not(.js) [data-needs-js] {
 
 @utility control-small {
   min-height: 2.375rem;
-  padding: 0.3rem 1rem;
+  padding: 0.3rem min(1rem, 4vw);
   font-size: var(--text-caption);
   @media (pointer: coarse) {
     min-height: var(--spacing-tap);
@@ -177,6 +218,9 @@ html:not(.js) [data-needs-js] {
   transition:
     border-color 0.15s ease,
     background-color 0.15s ease;
+  @media (pointer: coarse) {
+    min-height: var(--spacing-tap);
+  }
   &:is(a, button):not([aria-pressed="true"], [aria-current]):hover {
     border-color: var(--color-primary);
     color: var(--color-ink);

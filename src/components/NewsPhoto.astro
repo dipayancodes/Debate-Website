@@ -1,0 +1,29 @@
+---
+/* A news photo at every size the page might need. The browser picks one from
+   `sizes`, so a phone never downloads the picture meant for a desktop. */
+import { WIDTHS, type Photo } from '../lib/photos';
+
+interface Props {
+  photo: Photo;
+  /** How wide it is shown, in the words of the HTML `sizes` attribute. */
+  sizes: string;
+  /** For the one photo at the top of a page, which should not wait. */
+  first?: boolean;
+  class?: string;
+}
+const { photo, sizes, first = false, class: className = '' } = Astro.props;
+const address = (width: number) => `/photos/${photo.id}-${width}.jpg`;
+---
+
+<img
+  src={address(500)}
+  srcset={WIDTHS.map((width) => `${address(width)} ${width}w`).join(', ')}
+  sizes={sizes}
+  width="960"
+  height="640"
+  alt={photo.shows}
+  loading={first ? 'eager' : 'lazy'}
+  fetchpriority={first ? 'high' : undefined}
+  decoding="async"
+  class={`block aspect-[3/2] h-auto w-full bg-divider-soft object-cover text-caption text-ink-muted-48 ${className}`}
+/>

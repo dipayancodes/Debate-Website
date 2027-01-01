@@ -1,0 +1,139 @@
+---
+/* One story on its own page: the photo, the whole text, and what to read next. */
+import Base from '../../../layouts/Base.astro';
+import JoinButton from '../../../components/JoinButton.astro';
+import NewsPhoto from '../../../components/NewsPhoto.astro';
+import PageHead from '../../../components/PageHead.astro';
+import ShareLink from '../../../components/ShareLink.astro';
+import StoryCard from '../../../components/StoryCard.astro';
+import { shareFor } from '../../../lib/cache-control';
+import { isIsoDay, longDate } from '../../../lib/dates';
+import { getDigest } from '../../../lib/discord';
+import { allStories, paragraphs, storyPath } from '../../../lib/news';
+import { creditFor, photosFor } from '../../../lib/photos';
+
+export const prerender = false;
+
+const { date, slug } = Astro.params;
+if (!isIsoDay(date)) return Astro.redirect('/news', 302);
+
+const { ok, item: digest } = await getDigest(date);
+const stories = digest ? allStories(digest) : [];
+const index = stories.findIndex(({ story }) => story.slug === slug);
+// The headline was edited or the story taken down. The rest of that day is still there.
+if (digest && index < 0) return Astro.redirect(`/news/${date}`, 302);
+
+if (!digest) Astro.response.status = ok ? 404 : 503;
+shareFor(Astro.response.headers, ok && Boolean(digest));
+
+const photos = digest && photosFor(digest);
+const current = stories[index];
+const text = current ? paragraphs(current.story.body) : [];
+const photo = current && photos?.get(current.story.slug);
+
+// The other stories of this subject, then the first one of each subject that follows.
+const same = stories.filter(({ section, story }) => section === current?.section && story !== current.story).slice(0, 3);
+const following = digest && current
+  ? [...digest.sections, ...digest.sections]
+      .slice(digest.sections.indexOf(current.section) + 1)
+      .slice(0, digest.sections.length - 1)
+      .map((section) => ({ section, story: section.stories[0] }))
+      .slice(0, 5 - same.length)
+  : [];
+const subject = current?.section.name ?? '';
+const lists = [
+  { heading: `More in ${subject.charAt(0).toLowerCase()}${subject.slice(1)}`, entries: same, labelled: false },
+  { heading: same.length ? 'Other subjects' : 'More from the same day', entries: following, labelled: true },
+].filter((list) => list.entries.length);
+const next = stories[index + 1];
+---
+
+<Base
+  title={current?.story.title ?? 'This story isn\u2019t here'}
+  description={text[0]}
+  picture={photo && { path: `/photos/${photo.id}-1280.jpg`, alt: photo.shows }}
+  invitation={!current}
+  hidden
+>
+  {current && photo ? (
+    <div class="wrap pb-section pt-md lg:pt-xl">
+      <nav aria-label="You are here">
+        <ol class="flex flex-wrap items-center gap-x-xs text-caption">
+          <li><a href={`/news/${date}`} class="textlink inline-flex min-h-tap items-center">News</a></li>
+          <li aria-hidden="true" class="text-ink-muted-48">/</li>
+          <li><a href={`/news/${date}#${current.section.slug}`} class="textlink inline-flex min-h-tap items-center">{current.section.name}</a></li>
+        </ol>
+      </nav>
+
+      <div class="grid gap-x-xxl gap-y-xxl lg:grid-cols-[minmax(0,44rem)_minmax(0,1fr)]">
+        <article class="posted">
+          <h1 class="text-display-lg text-ink">{current.story.title}</h1>
+          <div class="mt-sm flex flex-wrap items-center justify-between gap-x-lg gap-y-xs">
+            <time datetime={date} class="text-caption text-ink-muted-48">{longDate(date)}</time>
+            <ShareLink path={storyPath(date, current.story)} title={current.story.title} />
+          </div>
+
+          <figure class="mt-md max-sm:-mx-gutter">
+            <NewsPhoto photo={photo} sizes="(min-width: 64rem) 44rem, (min-width: 40rem) 92vw, 66vw" first class="sm:rounded-sm lg:aspect-video phone-sideways:aspect-[5/2]" />
+            <figcaption class="mt-xs text-caption text-ink-muted-48 max-sm:px-gutter">{photo.shows}. {creditFor(photo)}.</figcaption>
+          </figure>
+
+          <div class="mt-lg max-w-copy">
+            {text.map((paragraph, i) => (
+              <p class:list={i === 0 ? 'text-lead text-ink' : 'mt-md text-body text-ink-muted-80'}>{paragraph}</p>
+            ))}
+            <p class="mt-lg text-caption text-ink-muted-48">
+              Written automatically from news reports, so check a fact before you quote it.
+            </p>
+          </div>
+
+          <section class="mt-xl max-w-copy border-t border-hairline pt-lg" aria-labelledby="argue">
+            <h2 id="argue" class="text-display-md text-ink">Got a view on this?</h2>
+            <p class="mt-xs text-body text-ink-muted-80">Bring it to the server and find out who disagrees.</p>
+            <div class="mt-md flex flex-wrap gap-sm">
+              <JoinButton />
+              <a href="/playground/rebuttal" class="control control-ghost">Practise a rebuttal</a>
+            </div>
+          </section>
+        </article>
+
+        <aside class="grid content-start gap-y-xl" aria-label="More stories">
+          {lists.map(({ heading, entries, labelled }) => (
+            <section>
+              <h2 class="border-t-2 border-ink pt-sm text-tagline text-ink">{heading}</h2>
+              <ul class="mt-xxs divide-y divide-hairline">
+                {entries.map(({ section, story }) => (
+                  <li class="py-md last:pb-0">
+                    <StoryCard
+                      story={story}
+                      photo={photos!.get(story.slug)!}
+                      date={date}
+                      look="short"
+                      subject={labelled ? section.name : undefined}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </aside>
+      </div>
+
+      <nav class="mt-xxl border-t-2 border-ink pt-md" aria-label="Keep reading">
+        {next ? (
+          <a href={storyPath(date, next.story)} class="posted group block max-w-copy">
+            <span class="block text-caption text-ink-muted-48">Next story, {next.section.name}</span>
+            <span class="mt-xxs block text-display-md text-ink underline-offset-4 group-hover:underline">{next.story.title}</span>
+          </a>
+        ) : (
+          <a href={`/news/${date}`} class="control control-ghost">Back to all {stories.length} stories</a>
+        )}
+      </nav>
+    </div>
+  ) : (
+    <PageHead title={ok ? 'This story isn\u2019t here' : 'The news isn\u2019t loading'}>
+      <p>{ok ? `Nothing was posted on ${longDate(date)}.` : 'We can\u2019t reach it right now. Try again in a minute.'}</p>
+      <a slot="after" href="/news" class="control control-primary mt-xl">Go to the latest news</a>
+    </PageHead>
+  )}
+</Base>
