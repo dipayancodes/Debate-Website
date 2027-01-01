@@ -50,9 +50,9 @@ do.
 | the channel was not found | Update the ids in `src/lib/discord/config.ts` |
 | the widget answered 403 | Discord, Server Settings, Widget, turn it on. It supplies the online count and the invitation |
 
-A message that starts with `[photos]` means Wikimedia did not hand over a news photo at that
-moment. Nothing needs doing: the browser then gets it from there directly, and the site tries
-again a minute later.
+Messages that start with `[photos]` say why a news story does without the photo of its outlet,
+or that Wikimedia did not hand over one of the site's own. Nothing needs doing: the story shows
+another photo, and the site tries again by itself.
 
 If a token ever leaks, reset it in the Developer Portal straight away and update the variable.
 
@@ -65,6 +65,10 @@ If a token ever leaks, reset it in the Developer Portal straight away and update
 | Install command | `npm install` |
 | Production branch | `main` |
 | Node.js version | 22.x |
+
+Vercel also runs one job, listed in `vercel.json`: it opens `/news/find-photos` once a night to
+look up the photos for the day's news. It needs no setting up and is included in the free plan.
+**Settings**, then **Cron Jobs**, shows when it last ran.
 
 The Astro adapter decides what is built once and what runs on request, so the output folder
 setting doesn't matter.

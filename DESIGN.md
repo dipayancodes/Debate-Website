@@ -653,7 +653,7 @@ the first paint. The visitor's choice is remembered; without one, the device dec
 | `JoinButton` | The only way to invite somebody to the server |
 | `PageHead` | Headline and lead for every page below the home page |
 | `StoryCard` | A news story wherever several are listed. Its `look` decides the size |
-| `NewsPhoto` | A photo from the news collection, in every size a screen might need |
+| `NewsPhoto` | The photo of a news story, from the outlet or from the site's own collection |
 | `sideways` | A row that scrolls sideways by itself, such as the days and subjects of the news |
 | `stays-in-view` | The header, and the row of subjects under it |
 | `posted` | Text that comes from Discord. It breaks anywhere rather than widen the page |
@@ -661,10 +661,11 @@ the first paint. The visitor's choice is remembered; without one, the device dec
 
 ### Photos
 
-Photos appear with the news and nowhere else, always 3 by 2 (16 by 9 where one leads a wide
-screen). On a phone the first photo of a subject runs from edge to edge and has square corners;
-smaller ones and every photo on a wider screen have `rounded-sm`. No overlays, no text on top,
-no shadow, no zoom when the pointer moves over. Each one says what it shows.
+Photos appear with the news and nowhere else, always 16 by 9, the shape most news outlets use.
+On a phone the first photo of a subject runs from edge to edge and has square corners; smaller
+ones and every photo on a wider screen have `rounded-sm`. Nothing is laid over them, and they
+have no shadow and no zoom when the pointer moves over. On a story's own page the line under
+the photo names the outlet, or says what a file photo shows and who took it.
 
 ### Every screen
 

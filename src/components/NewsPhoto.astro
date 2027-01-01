@@ -1,29 +1,72 @@
 ---
-/* A news photo at every size the page might need. The browser picks one from
-   `sizes`, so a phone never downloads the picture meant for a desktop. */
-import { WIDTHS, type Photo } from '../lib/photos';
+/* The photo of a news story.
+
+   It is the one that came with the news report, and it loads from the outlet
+   that owns it. When the outlet has none to show, or does not let it load here,
+   the story gets the photo from this site's own library.
+
+   It is cropped to 16:9, the shape most outlets use, and a little from the
+   bottom rather than the top, because that is where the faces are. */
+import { addressOf, WIDTHS, type Photo } from '../lib/photos';
+import type { ReportPhoto } from '../lib/report-photo';
 
 interface Props {
+  /** The one from this site's library. */
   photo: Photo;
+  /** In a list: the address on this site that leads to the photo, found when the browser asks for it. */
+  address?: string;
+  /** On the story's own page: the photo that came with the report, if there is one. */
+  own?: ReportPhoto | null;
   /** How wide it is shown, in the words of the HTML `sizes` attribute. */
   sizes: string;
   /** For the one photo at the top of a page, which should not wait. */
   first?: boolean;
   class?: string;
 }
-const { photo, sizes, first = false, class: className = '' } = Astro.props;
-const address = (width: number) => `/photos/${photo.id}-${width}.jpg`;
+const { photo, address, own, sizes, first = false, class: className = '' } = Astro.props;
+
+const library = WIDTHS.map((width) => `${addressOf(photo, width)} ${width}w`).join(', ');
+const elsewhere = own?.src ?? address;
+// In a list the photo sits beside its own headline, which says more than "a photo" would.
+const alt = own ? (own.shows ?? `Published by ${own.outlet} with its report`) : address ? '' : photo.shows;
 ---
 
 <img
-  src={address(500)}
-  srcset={WIDTHS.map((width) => `${address(width)} ${width}w`).join(', ')}
+  src={elsewhere ?? addressOf(photo, 500)}
+  srcset={elsewhere ? undefined : library}
   sizes={sizes}
   width="960"
-  height="640"
-  alt={photo.shows}
+  height="540"
+  alt={alt}
   loading={first ? 'eager' : 'lazy'}
   fetchpriority={first ? 'high' : undefined}
   decoding="async"
-  class={`block aspect-[3/2] h-auto w-full bg-divider-soft object-cover text-caption text-ink-muted-48 ${className}`}
+  data-library={elsewhere && library}
+  data-library-alt={own ? photo.shows : undefined}
+  class={`block aspect-video h-auto w-full bg-divider-soft object-cover object-[50%_30%] text-caption text-ink-muted-48 ${className}`}
 />
+
+<script>
+  // Some outlets do not let their photos load on other sites, or send a tiny
+  // picture in their place. The photo from the library takes over then.
+  const isTooSmall = (photo: HTMLImageElement) => photo.naturalWidth < Math.max(200, photo.clientWidth / 2);
+
+  const replace = (photo: HTMLImageElement) => {
+    const { library, libraryAlt } = photo.dataset;
+    if (!library) return;
+    delete photo.dataset.library;
+    photo.srcset = library;
+    photo.src = library.split(' ')[0];
+    if (libraryAlt) photo.alt = libraryAlt;
+    photo.closest('figure')?.querySelectorAll('[data-credit]').forEach((credit) => credit.toggleAttribute('hidden'));
+  };
+  const check = ({ target }: Event) => {
+    if (target instanceof HTMLImageElement && isTooSmall(target)) replace(target);
+  };
+  document.addEventListener('error', check, true);
+  document.addEventListener('load', check, true);
+  // The ones that were done before this ran.
+  document.querySelectorAll<HTMLImageElement>('img[data-library]').forEach((photo) => {
+    if (photo.complete && photo.currentSrc && isTooSmall(photo)) replace(photo);
+  });
+</script>

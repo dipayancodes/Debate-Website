@@ -10,7 +10,9 @@ import { shareFor } from '../../../lib/cache-control';
 import { isIsoDay, longDate } from '../../../lib/dates';
 import { getDigest } from '../../../lib/discord';
 import { allStories, paragraphs, storyPath } from '../../../lib/news';
-import { creditFor, photosFor } from '../../../lib/photos';
+import { addressOf, creditFor, photosFor } from '../../../lib/photos';
+import { reportPhoto } from '../../../lib/report-photo';
+import { within } from '../../../lib/shared-memory';
 
 export const prerender = false;
 
@@ -23,13 +25,20 @@ const index = stories.findIndex(({ story }) => story.slug === slug);
 // The headline was edited or the story taken down. The rest of that day is still there.
 if (digest && index < 0) return Astro.redirect(`/news/${date}`, 302);
 
-if (!digest) Astro.response.status = ok ? 404 : 503;
-shareFor(Astro.response.headers, ok && Boolean(digest));
-
 const photos = digest && photosFor(digest);
 const current = stories[index];
 const text = current ? paragraphs(current.story.body) : [];
 const photo = current && photos?.get(current.story.slug);
+
+// The photo that came with the news report. Nobody waits long for it: when the
+// outlet is slow the page does without, and is made again a moment later.
+const LONGEST_WAIT = 3000;
+const { photo: own, settled } = current
+  ? await within(LONGEST_WAIT, reportPhoto(current.story), { photo: null, settled: false })
+  : { photo: null, settled: true };
+
+if (!digest) Astro.response.status = ok ? 404 : 503;
+shareFor(Astro.response.headers, ok && Boolean(digest) && settled);
 
 // The other stories of this subject, then the first one of each subject that follows.
 const same = stories.filter(({ section, story }) => section === current?.section && story !== current.story).slice(0, 3);
@@ -51,7 +60,7 @@ const next = stories[index + 1];
 <Base
   title={current?.story.title ?? 'This story isn\u2019t here'}
   description={text[0]}
-  picture={photo && { path: `/photos/${photo.id}-1280.jpg`, alt: photo.shows }}
+  picture={photo && !own ? { path: addressOf(photo, 1280), alt: photo.shows } : undefined}
   invitation={!current}
   hidden
 >
@@ -74,8 +83,11 @@ const next = stories[index + 1];
           </div>
 
           <figure class="mt-md max-sm:-mx-gutter">
-            <NewsPhoto photo={photo} sizes="(min-width: 64rem) 44rem, (min-width: 40rem) 92vw, 66vw" first class="sm:rounded-sm lg:aspect-video phone-sideways:aspect-[5/2]" />
-            <figcaption class="mt-xs text-caption text-ink-muted-48 max-sm:px-gutter">{photo.shows}. {creditFor(photo)}.</figcaption>
+            <NewsPhoto photo={photo} own={own} sizes="(min-width: 64rem) 44rem, (min-width: 40rem) 92vw, 66vw" first class="sm:rounded-sm phone-sideways:max-w-[130vh]" />
+            <figcaption class="mt-xs text-caption text-ink-muted-48 max-sm:px-gutter">
+              {own && <span data-credit>Photo: <a href={own.report} target="_blank" rel="noopener" class="textlink py-xs">{own.outlet}</a></span>}
+              <span data-credit hidden={Boolean(own)}>{photo.shows}. {creditFor(photo)}.</span>
+            </figcaption>
           </figure>
 
           <div class="mt-lg max-w-copy">

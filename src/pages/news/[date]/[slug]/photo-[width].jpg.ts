@@ -30,7 +30,7 @@ export const GET: APIRoute = async ({ params }) => {
       // A day for a photo that was found. Without one it is worth another look sooner.
       'Cache-Control': photo
         ? 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800'
-        : `public, max-age=0, s-maxage=${settled ? 3600 : 300}`,
+        : `public, max-age=0, s-maxage=${settled ? 3600 : 900}`,
       'X-Robots-Tag': 'noindex',
     },
   });

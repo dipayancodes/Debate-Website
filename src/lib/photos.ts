@@ -113,6 +113,8 @@ const ALSO_FIRST_NAMES = [
   'Virginia', 'Sydney', 'Paris', 'Austin', 'Brooklyn', 'Chelsea', 'India', 'Israel', 'Houston', 'London', 'Santiago', 'Sofia',
   'Kenya', 'Ireland', 'Vienna', 'Marcos', 'Machado', 'Washington', 'Cairo', 'Kingston', 'Dakota', 'Boston', 'Denver',
 ];
+/** "Virginia Gov. Jane Doe" is about the state. */
+const OFFICES = '(?:Gov|Governor|Sen|Senator|Senate|Attorney General|Supreme Court|State|Police)\\b';
 function withoutPeople({ title, body }: Subject) {
   // Headlines call him Kim. So are a great many other people.
   if (/\bKim Jong/.test(body)) title = title.replace(/\bKim\b(?! Jong)/g, 'North Korea');
@@ -121,9 +123,9 @@ function withoutPeople({ title, body }: Subject) {
     if (title.search(asWord) < 0 && body.search(asWord) < 0) continue;
     const isPlace =
       new RegExp(`\\b(?:in|at|from|to|near|across|over|off)\\s+${name}\\b`, 'iu').test(title) ||
-      new RegExp(`\\b${name}\\b(?!\\s+\\p{Lu})`, 'u').test(body);
+      new RegExp(`\\b${name}\\b(?!\\s+\\p{Lu})|\\b${name}\\s+${OFFICES}`, 'u').test(body);
     if (!isPlace) title = title.replace(asWord, '');
-    body = body.replace(new RegExp(`\\b${name}(?=\\s+\\p{Lu}\\p{Ll}+)`, 'gu'), '');
+    body = body.replace(new RegExp(`\\b${name}(?=\\s+\\p{Lu}\\p{Ll}+)(?!\\s+${OFFICES})`, 'gu'), '');
   }
   return { title: tokens(title), body: tokens(body) };
 }

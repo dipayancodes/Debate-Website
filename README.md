@@ -26,7 +26,9 @@ message that sends people to the server.
 | `/topic`, `/topic/YYYY-MM-DD` | The topic of the day channel |
 | `/news`, `/news/YYYY-MM-DD` | The news channel, one day to a page |
 | `/news/YYYY-MM-DD/headline` | One story: its photo, the whole text and what to read next |
-| `/photos/name-width.jpg` | A news photo, fetched once from Wikimedia Commons and kept for a year |
+| `/news/YYYY-MM-DD/headline/photo-width.jpg` | Leads to the story's photo: at the news outlet, or in the site's own collection |
+| `/news/find-photos` | Finds the photos for the latest news. Vercel opens it once a night, and it shows nothing |
+| `/photos/name-width.jpg` | A photo from the site's own collection, fetched once from Wikimedia Commons and kept for a year |
 | `/join` | Asks Discord for an invitation that works now, then sends the visitor there |
 | `/sitemap.xml` | The pages above, with recent topics |
 | Everything else | Built once, when the site is deployed |
@@ -49,8 +51,9 @@ src/lib/discord/index.ts     what the pages call: getTopics, getNews, getCommuni
 - Posts become plain text and checked links. No markup from Discord reaches a page.
 - To take a topic or a story off the site, delete the post in Discord.
 
-The website never shows where a story came from. Lines that start with `Source:`, every link
-and every address are dropped in `parse.ts`, and a test makes sure none gets through.
+The text of a story never says where it came from. Lines that start with `Source:`, every link
+and every address are taken out in `parse.ts`, and a test makes sure none gets through. They
+are kept apart for one use: finding the photo that belongs to the story, and its credit.
 
 **If the wording of the daily posts changes,** `parse.ts` has to change with it. Put a sample
 of the new format in `tests/posts.json` and run `npm test`.
@@ -75,18 +78,38 @@ What the reader looks for:
 
 ## News photos
 
-News agencies charge websites that use their pictures without a licence, so the site does not
-copy the photos that come with the reports. It has its own collection in
-`src/data/photos.json`: about 1,100 photos from Wikimedia Commons, each free to use as long as
-the photographer is named. Every one was looked at by hand, and none is a portrait.
+Each story shows the photo that its news outlet published with the report. Outlets name one
+picture per report for link previews, the cards that Discord or a search engine shows when
+somebody shares a link, and `src/lib/report-photo.ts` finds its address.
 
-`src/lib/photos.ts` reads each headline and text and picks a photo of the place or the subject.
-No photo appears twice on one day, and cheerful ones stay away from stories about harm. A story
-that names nothing in the collection gets a photo that suits its subject.
+These photos belong to the outlets, and many were bought from agencies that charge for copies.
+Three things keep this a link preview and not a copy. Don't remove any of them:
 
-The photos are file photos, never the event itself, and the pages say so. The photographer is
-named under the photo on the story's own page, and `/news/photo-credits` lists them all with
-links to the originals and the licences. Keep both: the licences ask for it.
+1. The photo loads from the outlet itself. Nothing of it is stored on this site.
+2. The outlet is named under the photo on the story's own page, with a link to the report.
+3. The outlet has the last word. The site says who it is when it asks, follows `robots.txt` and
+   `max-image-preview`, and makes do without when it is turned away.
+
+**When an outlet or a photographer asks for a photo to go,** add the outlet's address to
+`leftOut` in `src/data/outlets.ts` and push. Its photos disappear with that deployment. The
+same file lists the outlets that are read through their news feed, because they turn programs
+away from their pages.
+
+An address that was found is remembered for a week, in a memory that Vercel keeps for the
+site. Every night at one o'clock UTC, an hour after the news is posted, the site looks up all
+photos of the day, so the first reader doesn't wait (`crons` in `vercel.json`).
+
+### The site's own collection
+
+About one story in six has no photo it may show. It gets one from `src/data/photos.json`:
+about 1,100 photos from Wikimedia Commons, each free to use as long as the photographer is
+named. Every one was looked at by hand, and none is a portrait.
+
+`src/lib/photos.ts` reads the headline and the text and picks a photo of the place or the
+subject. No photo appears twice on one day, and cheerful ones stay away from stories about
+harm. These are file photos, never the event itself, and the caption says so. The photographer
+is named there too, and `/news/photo-credits` lists them all with links to the originals and
+the licences. Keep both: the licences ask for it.
 
 To add a photo, find the file on Commons, check that the licence is CC0, CC BY, CC BY-SA or
 public domain, and add it to a group in `photos.json`:
@@ -121,8 +144,11 @@ Discord's own ready-made box shows those names, which is why the site draws its 
 | `src/data/motions.ts` | The 150 debate topics |
 | `src/data/fallacies.ts` | The quiz and the guide |
 | `src/data/rebuttals.ts` | Claims for the rebuttal drill |
-| `src/data/photos.json` | The news photos: what they show, who made them, when to use them |
-| `src/lib/photos.ts` | Chooses a photo for every story |
+| `src/data/outlets.ts` | News outlets whose photos are never shown, and those read through a feed |
+| `src/lib/report-photo.ts` | Finds the photo that came with a news report |
+| `src/data/photos.json` | The site's own photos: what they show, who made them, when to use them |
+| `src/lib/photos.ts` | Chooses one of those for a story without a photo |
+| `src/lib/shared-memory.ts` | What the running copies of the site remember together |
 | `src/styles/brand.css` | The site's colours, sizes and spacing |
 | `src/styles/theme-dark.css` | The same names with dark values |
 | `DESIGN.md` | The design rules. The last part is the one that applies here |

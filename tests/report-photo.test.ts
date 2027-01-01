@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { feeds, leftOut } from '../src/data/outlets.ts';
-import { allows, isPublic, isSameStory, isUsable, pictureIn, picturesInFeed, reportPhoto } from '../src/lib/report-photo.ts';
+import { allows, isPublic, isSameStory, isUsable, pictureIn, picturesInFeed, reportPhoto, withoutCounters } from '../src/lib/report-photo.ts';
 import { within } from '../src/lib/shared-memory.ts';
 
 const PAGE = 'https://www.example.com/news/floods-in-example-town';
@@ -42,7 +42,7 @@ test('an outlet that asks for no previews, or only small ones, is left alone', (
 test('logos, blanks and tiny pictures do not pass for a photo', () => {
   for (const no of [
     'https://www.example.com/images/logo.png', 'https://www.example.com/og-image.jpg', 'https://www.example.com/a/share-1200x630.png',
-    'https://www.example.com/default_social_card.jpg', 'https://www.example.com/ExampleLogo-1200X1200px_new.jpg',
+    'https://www.example.com/default_social_card.jpg', 'https://www.example.com/ex-logo-share.jpeg', 'https://www.example.com/ExampleLogo-1200X1200px_new.jpg',
     'https://www.example.com/brand.svg', 'https://www.example.com/images/metadata/poster-1024x576.png', 'https://localhost/a.jpg', 'https://10.0.0.1/a.jpg',
     'https://user:pass@example.com/a.jpg', 'ftp://example.com/a.jpg', 'data:image/png;base64,AAAA',
   ]) assert.ok(!isUsable(no, PAGE), no);
@@ -74,6 +74,13 @@ test('robots.txt is read the way its authors mean it', () => {
   assert.ok(!allows('User-agent: *\nAllow: /\n\nUser-agent: debatetoday\nDisallow: /', at('/a')));
 });
 
+test('what counts visitors is taken off an address, and what finds the page is not', () => {
+  const page = 'https://www.example.com/story?id=139273876';
+  assert.equal(withoutCounters(`${page}&utm_source=rss&traffic_source=rss`), page);
+  assert.equal(withoutCounters('https://www.example.com/a?maca=en-rss-1&syn-25a6b1a6=1'), 'https://www.example.com/a');
+  assert.equal(withoutCounters('https://www.example.com/a'), 'https://www.example.com/a');
+});
+
 test('only public addresses are ever opened', () => {
   for (const yes of ['https://www.example.com/a', 'http://news.example.co.uk/']) assert.ok(isPublic(yes), yes);
   for (const no of [
@@ -95,13 +102,13 @@ test('a news feed gives each report its picture, in the best size it has', () =>
   const item = (link: string, ...media: string[]) => `<item><title><![CDATA[Floods reach Example Town]]></title><link>${link}</link>${media.join('')}</item>`;
   const feed = `<?xml version="1.0"?><rss><channel><title>Example</title><link>https://www.example.com/</link>${[
     item('https://www.example.com/a?utm=1',
-      '<media:content url="https://cdn.example.com/huge-street.jpg" medium="image" width="4095" height="2730"/>',
+      '<media:content url="https://cdn.example.com/huge-street.jpg" medium="image" width="2900" height="1930"/>',
       '<media:content url="https://cdn.example.com/good-street.jpg?s=1&amp;w=2" medium="image" width="1280"/>',
       '<media:thumbnail url="https://cdn.example.com/small-street.jpg" width="320"/>'),
     item('https://www.example.com/b/', '<enclosure url="http://cdn.example.com/river.jpg" type="image/jpeg" length="1"/>', '<media:content url="https://cdn.example.com/huge-river.jpg" medium="image" width="5000"/>'),
     item('https://www.example.com/c', '<enclosure url="https://cdn.example.com/interview.mp3" type="audio/mpeg"/>'),
     item('https://www.example.com/d', '<media:thumbnail url="https://cdn.example.com/tiny-bridge.jpg" width="120"/>'),
-    item('https://www.example.com/e'),
+    item('https://www.example.com/e', '<media:content url="https://cdn.example.com/far-too-heavy.png" medium="image" width="4000"/>'),
   ].join('')}</channel></rss>`;
   const pictures = picturesInFeed(feed);
   assert.deepEqual([...pictures].map(([link, { src }]) => [link, src]), [

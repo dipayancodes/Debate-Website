@@ -148,8 +148,11 @@ export function isUsable(address: string, page: string): boolean {
   const file = (new URL(address).pathname.split('/').at(-1) ?? '').toLowerCase();
   if (file.endsWith('.svg')) return false;
   const words = file.replace(/\.[a-z0-9]{2,5}$/, '').match(/[a-z]+|\d+/g) ?? [];
-  if (words.some((word) => /[a-z]/.test(word)) && words.every((word) => SAYS_NOTHING.has(word))) return false;
-  return !(file.includes('logo') && file.replace(/[^a-z0-9]/g, '').includes(nameIn(page)));
+  const isLogo = file.includes('logo');
+  // "ds-logo-share" is the logo of an outlet that shortens its name.
+  const saysNothing = (word: string) => SAYS_NOTHING.has(word) || (isLogo && word.length < 4);
+  if (words.some((word) => /[a-z]/.test(word)) && words.every(saysNothing)) return false;
+  return !(isLogo && file.replace(/[^a-z0-9]/g, '').includes(nameIn(page)));
 }
 
 /* A post can name a second and a third report. Those are sometimes about
@@ -199,15 +202,23 @@ export function pictureIn(page: string, address: string, { headline = '', robots
   return null;
 }
 
-/** The same report, whatever is added to its address to count visitors. */
+/** Outlets add these to an address to see where a reader came from. Some ask programs to leave such addresses alone. */
+const COUNTERS = /^(?:utm_\w+|at_\w+|traffic_source|ex_cid|cmpid?|maca|fbclid|gclid|ref|ref_src|ftag|ito|xtor|taid|smid|syn-[\w-]+)$/i;
+export function withoutCounters(address: string): string {
+  const url = new URL(address);
+  for (const name of [...url.searchParams.keys()]) if (COUNTERS.test(name)) url.searchParams.delete(name);
+  return url.href;
+}
+
+/** The same report, however its address is written. */
 const plainAddress = (address: string) => {
   const { hostname, pathname } = new URL(address);
   return hostname.replace(/^www\./, '') + pathname.replace(/\/$/, '');
 };
 
-/** Wide enough for the top of a page and no heavier than it needs to be. */
-const IDEAL = [600, 2000] as const;
-const fitness = (width: number) => (!width ? 2 : width < IDEAL[0] ? 0 : width > IDEAL[1] ? 1 : 3);
+/** Wide enough for the top of a page, and no heavier than a phone should have to load. */
+const fitness = (width: number) => (!width ? 2 : width < 600 ? 0 : width > 2000 ? 1 : 3);
+const isBadSize = (width: number) => width > 0 && (width < 400 || width > 3000);
 
 /** The pictures in a news feed, by the report each one belongs to. */
 export function picturesInFeed(feed: string): Map<string, { src: string; title: string }> {
@@ -219,7 +230,7 @@ export function picturesInFeed(feed: string): Map<string, { src: string; title: 
       .map(([tag, name]) => ({ name, attributes: attributesOf(tag) }))
       .filter(({ name, attributes }) => name === 'media:thumbnail' || attributes.get('medium') === 'image' || attributes.get('type')?.startsWith('image/'))
       .map(({ attributes }) => ({ src: (attributes.get('url') ?? '').replace(/^http:/, 'https:'), width: Number(attributes.get('width')) || 0 }))
-      .filter(({ src, width }) => isUsable(src, link) && !(width && width < 400))
+      .filter(({ src, width }) => isUsable(src, link) && !isBadSize(width))
       .sort((a, b) => fitness(b.width) - fitness(a.width) || b.width - a.width);
     const title = decoded(/<title[^>]*>\s*(?:<!\[CDATA\[)?([^<\]]*)/.exec(item)?.[1] ?? '').trim();
     if (best) pictures.set(plainAddress(link), { src: best.src, title });
@@ -341,7 +352,7 @@ async function photoInFeed({ outlet, url }: Report, headline?: string): Promise<
 }
 
 async function photoOnPage({ outlet, url }: Report, headline?: string): Promise<ReportPhoto> {
-  const { response, address } = await open(url, 'text/html', AbortSignal.timeout(PAGE_MS), mayRead);
+  const { response, address } = await open(withoutCounters(url), 'text/html', AbortSignal.timeout(PAGE_MS), mayRead);
   if (!response.ok) {
     await response.body?.cancel();
     const answer = `answered ${response.status}.`;
@@ -370,8 +381,8 @@ async function ask({ title, reports }: Pick<Story, 'title' | 'reports'>): Promis
   return { photo: null, settled };
 }
 
-/** A photo that was found is looked up again after a week, and a missing one after six hours. */
-const keepFor = ({ photo, settled }: Answer) => (photo ? 7 * A_DAY : settled ? 6 * AN_HOUR : A_MOMENT);
+/** A photo that was found is looked up again after a week, a missing one after six hours, and a problem after a quarter of an hour. */
+const keepFor = ({ photo, settled }: Answer) => (photo ? 7 * A_DAY : settled ? 6 * AN_HOUR : 3 * A_MOMENT);
 const answers = new Memory<Answer>(600);
 
 /** The photo of the first report that has one to show. Never throws. */
@@ -384,7 +395,7 @@ export async function reportPhoto(story: Pick<Story, 'title' | 'reports'>): Prom
       const known = await recall<Answer>(key);
       if (known) return known;
       const found = await ask(story);
-      if (found.settled) await keep(key, found, keepFor(found) / 1000);
+      await keep(key, found, keepFor(found) / 1000);
       return found;
     },
     keepFor,

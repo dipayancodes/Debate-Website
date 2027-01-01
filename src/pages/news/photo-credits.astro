@@ -1,21 +1,36 @@
 ---
-/* Who took every photo the news pages can use, where it comes from and on what
-   terms. The licences ask for this. */
+/* Whose photos the news pages show. The ones from news outlets are named on each
+   story's own page. This lists the site's own library: who took each photo, where
+   it comes from and on what terms. The licences ask for this. */
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import { joinPath } from '../../data/site';
 import { allGroups, licenceUrl, pageOf } from '../../lib/photos';
 
 const groups = [...allGroups()].sort((a, b) => a.shows.localeCompare(b.shows, 'en'));
 const total = groups.reduce((sum, group) => sum + group.files.length, 0);
 ---
 
-<Base title="Photo credits" description="Who took the photos on the news pages, and the licence each one is shared under." hidden>
+<Base title="Photo credits" description="Whose photos are on the news pages, and the licence of each one in our own library." hidden>
   <PageHead title="Photo credits">
     <p>
-      The news pages use {total.toLocaleString('en-GB')} photos that their makers share freely on Wikimedia Commons. They
-      are file photos of places and subjects, cropped to fit the page, and never pictures of the event in a story.
+      The photo on a news story belongs to the outlet that reported it. It loads from that outlet, and the outlet is named
+      under it with a link to its report.
     </p>
   </PageHead>
+  <div class="wrap pb-xxl">
+    <div class="max-w-copy text-body text-ink-muted-80">
+      <p>
+        When an outlet doesn’t share its photo, the story gets one of the {total.toLocaleString('en-GB')} photos below.
+        Their makers share them freely on Wikimedia Commons. They are file photos of places and subjects, cropped to fit the
+        page, and never pictures of the event itself.
+      </p>
+      <p class="mt-md">
+        Is one of your photos here, and would you rather it wasn’t?{' '}
+        <a href={joinPath} rel="nofollow" class="textlink">Tell us on Discord</a> and we’ll take it down.
+      </p>
+    </div>
+  </div>
   <div class="wrap pb-section">
     <dl class="divide-y divide-hairline border-y border-hairline">
       {groups.map((group) => (
