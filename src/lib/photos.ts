@@ -332,8 +332,10 @@ export function choosePhotos(stories: Subject[], date: string): Map<string, Phot
   const chosen = new Map<string, Photo>();
   const used = new Set<string>();
 
+  // Moves on by one photo a day, so a subject that returns tomorrow looks different.
+  const day = Math.round(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
   const take = (group: Group, story: Subject): boolean => {
-    const start = hash(`${date}/${story.slug}`) % group.files.length;
+    const start = day % group.files.length;
     for (let i = 0; i < group.files.length; i++) {
       const photo = photoIn(group, (start + i) % group.files.length);
       if (used.has(photo.id)) continue;

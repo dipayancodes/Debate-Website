@@ -67,7 +67,7 @@ const next = stories[index + 1];
 
       <div class="grid gap-x-xxl gap-y-xxl lg:grid-cols-[minmax(0,44rem)_minmax(0,1fr)]">
         <article class="posted">
-          <h1 class="text-display-lg text-ink">{current.story.title}</h1>
+          <h1 class="text-pretty text-display-lg text-ink">{current.story.title}</h1>
           <div class="mt-sm flex flex-wrap items-center justify-between gap-x-lg gap-y-xs">
             <time datetime={date} class="text-caption text-ink-muted-48">{longDate(date)}</time>
             <ShareLink path={storyPath(date, current.story)} title={current.story.title} />
