@@ -6,12 +6,15 @@ import PageHead from '../../components/PageHead.astro';
 import { shareFor } from '../../lib/cache-control';
 import { longDate } from '../../lib/dates';
 import { getNews } from '../../lib/discord';
+import { photosOf } from '../../lib/news-photos';
 
 export const prerender = false;
 
 const { ok, items } = await getNews();
 const digest = items[0];
-shareFor(Astro.response.headers, ok);
+const found = digest && (await photosOf(digest));
+// While photos are still being looked up, the page is made again soon.
+shareFor(Astro.response.headers, ok && (!found || found.complete));
 ---
 
 <Base
@@ -22,8 +25,8 @@ shareFor(Astro.response.headers, ok);
       : 'The day\u2019s news, grouped by subject and explained in plain English.'
   }
 >
-  {digest ? (
-    <NewsView digest={digest} days={items.map((d) => d.date)} latest={digest.date} />
+  {digest && found ? (
+    <NewsView digest={digest} photos={found.photos} days={items.map((d) => d.date)} latest={digest.date} />
   ) : (
     <PageHead title="News">
       <p>

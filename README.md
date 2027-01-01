@@ -26,7 +26,6 @@ message that sends people to the server.
 | `/topic`, `/topic/YYYY-MM-DD` | The topic of the day channel |
 | `/news`, `/news/YYYY-MM-DD` | The news channel, one day to a page |
 | `/news/YYYY-MM-DD/headline` | One story: its photo, the whole text and what to read next |
-| `/news/YYYY-MM-DD/headline/photo-width.jpg` | Leads to the story's photo: at the news outlet, or in the site's own collection |
 | `/news/find-photos` | Finds the photos for the latest news. Vercel opens it once a night, and it shows nothing |
 | `/photos/name-width.jpg` | A photo from the site's own collection, fetched once from Wikimedia Commons and kept for a year |
 | `/join` | Asks Discord for an invitation that works now, then sends the visitor there |
@@ -95,9 +94,10 @@ Three things keep this a link preview and not a copy. Don't remove any of them:
 same file lists the outlets that are read through their news feed, because they turn programs
 away from their pages.
 
-An address that was found is remembered for a week, in a memory that Vercel keeps for the
-site. Every night at one o'clock UTC, an hour after the news is posted, the site looks up all
-photos of the day, so the first reader doesn't wait (`crons` in `vercel.json`).
+`src/lib/news-photos.ts` asks for all photos of a day at once and remembers the answers together
+for a week, in a memory that Vercel keeps for the site. So a page needs one look at that memory,
+and no outlet is asked twice. Every night at one o'clock UTC, an hour after the news is posted,
+the site does this ahead of time, so the first reader doesn't wait (`crons` in `vercel.json`).
 
 ### The site's own collection
 
@@ -145,6 +145,7 @@ Discord's own ready-made box shows those names, which is why the site draws its 
 | `src/data/fallacies.ts` | The quiz and the guide |
 | `src/data/rebuttals.ts` | Claims for the rebuttal drill |
 | `src/data/outlets.ts` | News outlets whose photos are never shown, and those read through a feed |
+| `src/lib/news-photos.ts` | The photos for one day of news |
 | `src/lib/report-photo.ts` | Finds the photo that came with a news report |
 | `src/data/photos.json` | The site's own photos: what they show, who made them, when to use them |
 | `src/lib/photos.ts` | Chooses one of those for a story without a photo |

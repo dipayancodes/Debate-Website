@@ -10,9 +10,8 @@ import { shareFor } from '../../../lib/cache-control';
 import { isIsoDay, longDate } from '../../../lib/dates';
 import { getDigest } from '../../../lib/discord';
 import { allStories, paragraphs, storyPath } from '../../../lib/news';
-import { addressOf, creditFor, photosFor } from '../../../lib/photos';
-import { reportPhoto } from '../../../lib/report-photo';
-import { within } from '../../../lib/shared-memory';
+import { photosOf } from '../../../lib/news-photos';
+import { addressOf, creditFor } from '../../../lib/photos';
 
 export const prerender = false;
 
@@ -25,20 +24,14 @@ const index = stories.findIndex(({ story }) => story.slug === slug);
 // The headline was edited or the story taken down. The rest of that day is still there.
 if (digest && index < 0) return Astro.redirect(`/news/${date}`, 302);
 
-const photos = digest && photosFor(digest);
+const found = digest && (await photosOf(digest));
 const current = stories[index];
 const text = current ? paragraphs(current.story.body) : [];
-const photo = current && photos?.get(current.story.slug);
-
-// The photo that came with the news report. Nobody waits long for it: when the
-// outlet is slow the page does without, and is made again a moment later.
-const LONGEST_WAIT = 3000;
-const { photo: own, settled } = current
-  ? await within(LONGEST_WAIT, reportPhoto(current.story), { photo: null, settled: false })
-  : { photo: null, settled: true };
+const photo = current && found?.photos.get(current.story.slug);
 
 if (!digest) Astro.response.status = ok ? 404 : 503;
-shareFor(Astro.response.headers, ok && Boolean(digest) && settled);
+// While photos are still being looked up, the page is made again soon.
+shareFor(Astro.response.headers, ok && Boolean(found?.complete));
 
 // The other stories of this subject, then the first one of each subject that follows.
 const same = stories.filter(({ section, story }) => section === current?.section && story !== current.story).slice(0, 3);
@@ -60,7 +53,7 @@ const next = stories[index + 1];
 <Base
   title={current?.story.title ?? 'This story isn\u2019t here'}
   description={text[0]}
-  picture={photo && !own ? { path: addressOf(photo, 1280), alt: photo.shows } : undefined}
+  picture={photo && !photo.own ? { path: addressOf(photo.library, 1280), alt: photo.library.shows } : undefined}
   invitation={!current}
   hidden
 >
@@ -83,10 +76,15 @@ const next = stories[index + 1];
           </div>
 
           <figure class="mt-md max-sm:-mx-gutter">
-            <NewsPhoto photo={photo} own={own} sizes="(min-width: 64rem) 44rem, (min-width: 40rem) 92vw, 66vw" first class="sm:rounded-sm phone-sideways:max-w-[130vh]" />
+            <NewsPhoto photo={photo} sizes="(min-width: 64rem) 44rem, (min-width: 40rem) 92vw, 66vw" described first class="sm:rounded-sm phone-sideways:max-w-[130vh]" />
             <figcaption class="mt-xs text-caption text-ink-muted-48 max-sm:px-gutter">
-              {own && <span data-credit>Photo: <a href={own.report} target="_blank" rel="noopener" class="textlink py-xs">{own.outlet}</a></span>}
-              <span data-credit hidden={Boolean(own)}>{photo.shows}. {creditFor(photo)}.</span>
+              {photo.own && (
+                <span data-credit>
+                  Photo:{' '}
+                  <a href={photo.own.report} target="_blank" rel="noopener" class="textlink py-xs">{photo.own.outlet}</a>
+                </span>
+              )}
+              <span data-credit hidden={Boolean(photo.own)}>{photo.library.shows}. {creditFor(photo.library)}.</span>
             </figcaption>
           </figure>
 
@@ -118,7 +116,7 @@ const next = stories[index + 1];
                   <li class="py-md last:pb-0">
                     <StoryCard
                       story={story}
-                      photo={photos!.get(story.slug)!}
+                      photo={found!.photos.get(story.slug)!}
                       date={date}
                       look="short"
                       subject={labelled ? section.name : undefined}

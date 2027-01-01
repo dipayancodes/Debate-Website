@@ -5,17 +5,17 @@ import StoryCard from './StoryCard.astro';
 import type { Digest } from '../lib/discord';
 import { longDate, shortDate } from '../lib/dates';
 import { dayPath, shortName } from '../lib/news';
-import { photosFor } from '../lib/photos';
+import type { StoryPhoto } from '../lib/news-photos';
 import { joinPath } from '../data/site';
 
 interface Props {
   digest: Digest;
+  photos: Map<string, StoryPhoto>;
   days: string[];
   latest: string;
 }
-const { digest, days, latest } = Astro.props;
+const { digest, photos, days, latest } = Astro.props;
 const { date } = digest;
-const photos = photosFor(digest);
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const size = `${count(digest.storyCount, 'story', 'stories')} in ${count(digest.sections.length, 'subject', 'subjects')}`;
 ---

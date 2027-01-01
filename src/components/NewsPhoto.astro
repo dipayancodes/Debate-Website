@@ -7,42 +7,36 @@
 
    It is cropped to 16:9, the shape most outlets use, and a little from the
    bottom rather than the top, because that is where the faces are. */
-import { addressOf, WIDTHS, type Photo } from '../lib/photos';
-import type { ReportPhoto } from '../lib/report-photo';
+import type { StoryPhoto } from '../lib/news-photos';
+import { addressOf, WIDTHS } from '../lib/photos';
 
 interface Props {
-  /** The one from this site's library. */
-  photo: Photo;
-  /** In a list: the address on this site that leads to the photo, found when the browser asks for it. */
-  address?: string;
-  /** On the story's own page: the photo that came with the report, if there is one. */
-  own?: ReportPhoto | null;
+  photo: StoryPhoto;
   /** How wide it is shown, in the words of the HTML `sizes` attribute. */
   sizes: string;
+  /** Says what the photo shows. Left out in a list, where the headline beside it says more. */
+  described?: boolean;
   /** For the one photo at the top of a page, which should not wait. */
   first?: boolean;
   class?: string;
 }
-const { photo, address, own, sizes, first = false, class: className = '' } = Astro.props;
-
-const library = WIDTHS.map((width) => `${addressOf(photo, width)} ${width}w`).join(', ');
-const elsewhere = own?.src ?? address;
-// In a list the photo sits beside its own headline, which says more than "a photo" would.
-const alt = own ? (own.shows ?? `Published by ${own.outlet} with its report`) : address ? '' : photo.shows;
+const { photo, sizes, described = false, first = false, class: className = '' } = Astro.props;
+const { own, library } = photo;
+const everyWidth = WIDTHS.map((width) => `${addressOf(library, width)} ${width}w`).join(', ');
 ---
 
 <img
-  src={elsewhere ?? addressOf(photo, 500)}
-  srcset={elsewhere ? undefined : library}
+  src={own ? own.src : addressOf(library, 500)}
+  srcset={own ? undefined : everyWidth}
   sizes={sizes}
   width="960"
   height="540"
-  alt={alt}
+  alt={!described ? '' : own ? (own.shows ?? `Published by ${own.outlet} with its report`) : library.shows}
   loading={first ? 'eager' : 'lazy'}
   fetchpriority={first ? 'high' : undefined}
   decoding="async"
-  data-library={elsewhere && library}
-  data-library-alt={own ? photo.shows : undefined}
+  data-library={own && everyWidth}
+  data-library-alt={own && described ? library.shows : undefined}
   class={`block aspect-video h-auto w-full bg-divider-soft object-cover object-[50%_30%] text-caption text-ink-muted-48 ${className}`}
 />
 

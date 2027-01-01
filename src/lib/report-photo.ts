@@ -385,10 +385,13 @@ async function ask({ title, reports }: Pick<Story, 'title' | 'reports'>): Promis
 const keepFor = ({ photo, settled }: Answer) => (photo ? 7 * A_DAY : settled ? 6 * AN_HOUR : 3 * A_MOMENT);
 const answers = new Memory<Answer>(600);
 
+/** False once an outlet is on the list of sites to leave out, also for a photo found before that. */
+export const isWelcome = ({ src, report }: ReportPhoto): boolean => !isLeftOut(src) && !isLeftOut(report);
+
 /** The photo of the first report that has one to show. Never throws. */
 export async function reportPhoto(story: Pick<Story, 'title' | 'reports'>): Promise<Answer> {
   if (!story.reports.length) return { photo: null, settled: true };
-  const key = `report-photo ${story.reports.map(({ url }) => url).join(' ')}`;
+  const key = `report-photo 1 ${story.reports.map(({ url }) => url).join(' ')}`;
   const answer = await answers.get(
     key,
     async () => {
@@ -400,7 +403,5 @@ export async function reportPhoto(story: Pick<Story, 'title' | 'reports'>): Prom
     },
     keepFor,
   );
-  // An outlet that was added to the list a minute ago is gone a minute later.
-  const { photo } = answer;
-  return photo && (isLeftOut(photo.report) || isLeftOut(photo.src)) ? { photo: null, settled: true } : answer;
+  return answer.photo && !isWelcome(answer.photo) ? { photo: null, settled: true } : answer;
 }

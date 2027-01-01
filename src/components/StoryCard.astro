@@ -7,12 +7,11 @@
 import NewsPhoto from './NewsPhoto.astro';
 import { storyPath } from '../lib/news';
 import type { Story } from '../lib/discord';
-import type { Photo } from '../lib/photos';
+import type { StoryPhoto } from '../lib/news-photos';
 
 interface Props {
   story: Story;
-  /** From this site's library, for when the story's own photo cannot be shown. */
-  photo: Photo;
+  photo: StoryPhoto;
   date: string;
   look: keyof typeof looks;
   /** Written above the headline where the page does not already say it. */
@@ -121,25 +120,17 @@ const looks = {
 
 const { story, photo, date, look, subject, first, ruled = false } = Astro.props;
 const { card, frame, sizes, title, text, rule = '' }: Look = looks[look];
-const address = storyPath(date, story);
-const isRow = ['otherHalf', 'row', 'column', 'brief', 'short'].includes(look);
-const staysSmall = ['row', 'brief', 'short'].includes(look);
+const isSmall = ['otherHalf', 'row', 'column', 'brief', 'short'].includes(look);
 ---
 
 <article class:list={['posted group relative', card, ruled && rule]}>
   <div class={frame}>
-    <NewsPhoto
-      photo={photo}
-      address={`${address}/photo-${staysSmall ? 500 : 960}.jpg`}
-      sizes={sizes}
-      first={first}
-      class={isRow ? 'rounded-xs sm:rounded-sm' : 'sm:rounded-sm'}
-    />
+    <NewsPhoto photo={photo} sizes={sizes} first={first} class={isSmall ? 'rounded-xs sm:rounded-sm' : 'sm:rounded-sm'} />
   </div>
   <div class="min-w-0 flex-1">
     {subject && <p class="mb-xxs text-caption text-ink-muted-48">{subject}</p>}
     <h3 class:list={['text-pretty text-ink', title]}>
-      <a href={address} class="underline-offset-4 after:absolute after:inset-0 group-hover:underline">{story.title}</a>
+      <a href={storyPath(date, story)} class="underline-offset-4 after:absolute after:inset-0 group-hover:underline">{story.title}</a>
     </h3>
     <p class:list={['text-ink-muted-80', text]}>{story.body}</p>
   </div>

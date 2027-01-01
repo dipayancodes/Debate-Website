@@ -11,7 +11,7 @@ import { tools } from '../data/tools';
 import { shareFor } from '../lib/cache-control';
 import { longDate, toIsoDay } from '../lib/dates';
 import { getCommunity, getNews, getTopics } from '../lib/discord';
-import { photosFor } from '../lib/photos';
+import { photosOf } from '../lib/news-photos';
 
 export const prerender = false;
 
@@ -20,11 +20,11 @@ const topic = topics.items[0];
 const digest = news.items[0];
 const isToday = topic?.date === toIsoDay(new Date());
 // The first story of each of the first five subjects, so no single subject fills the page.
-const photos = digest && photosFor(digest);
+const found = digest && (await photosOf(digest, 1500));
 const [lead, ...others] =
-  digest?.sections.slice(0, 5).map(({ name, stories: [story] }) => ({ subject: name, story, photo: photos!.get(story.slug)! })) ?? [];
+  digest?.sections.slice(0, 5).map(({ name, stories: [story] }) => ({ subject: name, story, photo: found!.photos.get(story.slug)! })) ?? [];
 
-shareFor(Astro.response.headers, topics.ok && news.ok && community !== null);
+shareFor(Astro.response.headers, topics.ok && news.ok && community !== null && (!found || found.complete));
 ---
 
 <Base

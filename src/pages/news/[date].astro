@@ -5,6 +5,7 @@ import PageHead from '../../components/PageHead.astro';
 import { shareFor } from '../../lib/cache-control';
 import { isIsoDay, longDate } from '../../lib/dates';
 import { getDigest, getNews } from '../../lib/discord';
+import { photosOf } from '../../lib/news-photos';
 
 export const prerender = false;
 
@@ -13,15 +14,16 @@ if (!isIsoDay(date)) return Astro.redirect('/news', 302);
 
 const { ok, item: digest } = await getDigest(date);
 const recent = (await getNews()).items.map((d) => d.date);
+const found = digest && (await photosOf(digest));
 if (!digest) Astro.response.status = ok ? 404 : 503;
-shareFor(Astro.response.headers, ok && Boolean(digest));
+shareFor(Astro.response.headers, ok && Boolean(found?.complete));
 const days = recent.includes(date) ? recent : [...recent, date];
 ---
 
 <!-- Past days stay readable, but only the latest page asks to be found in search. -->
 <Base title={digest ? `News for ${longDate(date)}` : 'No news for this day'} hidden>
-  {digest ? (
-    <NewsView digest={digest} days={days} latest={recent[0] ?? ''} />
+  {digest && found ? (
+    <NewsView digest={digest} photos={found.photos} days={days} latest={recent[0] ?? ''} />
   ) : (
     <PageHead title={ok ? 'No news for this day' : 'The news isn\u2019t loading'}>
       <p>

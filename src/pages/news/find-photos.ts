@@ -3,13 +3,14 @@
    are there for the first reader, and while the outlets still list the stories. */
 import type { APIRoute } from 'astro';
 import { getNews } from '../../lib/discord';
-import { allStories } from '../../lib/news';
-import { reportPhoto } from '../../lib/report-photo';
+import { photosOf } from '../../lib/news-photos';
 
 export const prerender = false;
 
+const LONGEST = 50_000;
+
 export const GET: APIRoute = async () => {
   const [latest] = (await getNews()).items;
-  if (latest) await Promise.all(allStories(latest).map(({ story }) => reportPhoto(story)));
+  if (latest) await photosOf(latest, LONGEST);
   return new Response(null, { status: 204, headers: { 'X-Robots-Tag': 'noindex' } });
 };
