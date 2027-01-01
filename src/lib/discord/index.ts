@@ -13,6 +13,8 @@ export type { Digest, NewsSection, Report, Story, Topic } from './parse.ts';
 const MINUTE = 60;
 const TOPICS_WANTED = 14;
 const DAYS_OF_NEWS = 5;
+/** For posts only. What Discord says about who is online stays with the copy that asked. */
+const SHARED = { shared: true };
 
 /** `ok` is false when the channel could not be read, so the page is not cached for long. */
 export type Feed<T> = { ok: boolean; items: T[] };
@@ -62,7 +64,7 @@ export async function getTopics(): Promise<Feed<Topic>> {
         const topics = parseTopics(messages);
         if (!topics.length) checkText(messages);
         return topics.slice(0, TOPICS_WANTED);
-      }),
+      }, SHARED),
     [] as Topic[],
   );
   return { ok, items: value };
@@ -81,7 +83,7 @@ export async function getTopic(date: string): Promise<Lookup<Topic>> {
         parseTopics(await fetchMessages(CHANNELS.topicOfTheDay, { after: idAtStartOf(date) })).find(
           (t) => t.date === date,
         ),
-      ),
+      SHARED),
     undefined,
   );
   return { ok, item: value };
@@ -97,7 +99,7 @@ export async function getNews(): Promise<Feed<Digest>> {
         const digests = parseDigests(messages);
         if (!digests.length) checkText(messages);
         return digests.slice(0, DAYS_OF_NEWS);
-      }),
+      }, SHARED),
     [] as Digest[],
   );
   return { ok, items: value };
@@ -114,7 +116,7 @@ export async function getDigest(date: string): Promise<Lookup<Digest>> {
     () =>
       remember(`news:${date}`, 60 * MINUTE, async () =>
         parseDigests(await fetchMessages(CHANNELS.news, { after: idAtStartOf(date) })).find((d) => d.date === date),
-      ),
+      SHARED),
     undefined,
   );
   return { ok, item: value };

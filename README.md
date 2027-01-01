@@ -33,7 +33,9 @@ message that sends people to the server.
 | Everything else | Built once, when the site is deployed |
 
 Vercel keeps a finished page for five minutes, so a new post appears within about five
-minutes. If Discord can't be reached, visitors get the last good copy, or the short message.
+minutes. If Discord can't be reached, or is asked too often because many visitors arrive at
+once, they get the last good copy of the posts, up to a day old. Only posts are kept that way,
+never what Discord says about members.
 
 ## How a Discord post becomes a page
 
