@@ -10,6 +10,9 @@ export const leftOut = [
   'npr.org', 'washingtonpost.com', 'nation.africa',
 ];
 
+/** What to call an outlet when a post gives only its address. */
+export const names: Record<string, string> = { 'bbc.co.uk': 'BBC News', 'bbc.com': 'BBC News' };
+
 const subjects = (base: string, names: string, end = '.xml') => names.split(' ').map((name) => `${base}${name}${end}`);
 
 /** Outlets that turn programs away from their pages, and offer them a news feed

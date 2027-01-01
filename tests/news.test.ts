@@ -86,6 +86,17 @@ test('cheerful photos stay away from stories about harm', () => {
   }
 });
 
+test('a summer photo stays away from a story about snow', () => {
+  const gurez = (title: string) => shown(title, 'It is a village in the north of Kashmir.', 'society-and-culture');
+  assert.match(gurez('Avalanche buries homes in Gurez'), /snow/i);
+  assert.equal(gurez('Gurez opens a new school for its children'), 'The Gurez Valley in Kashmir');
+});
+
+test('the thing a headline names is shown outside its usual section too', () => {
+  assert.match(shown("Panel approves Trump's D.C. golf course plans", 'The commission voted on New Year\'s Eve.', 'politics-and-government'), /golf course/);
+  assert.match(shown('Virginia is the 5th state to declare a cyber emergency', 'Virginia Gov. Jane Doe signed the order.', 'science-and-technology'), /Virginia/);
+});
+
 test('a day never shows the same photo twice, and always the same way', () => {
   const sections = ['sport', 'politics-and-government', 'health-and-medicine', 'society-and-culture', 'unknown-subject'];
   const day: Subject[] = Array.from({ length: 60 }, (_, i) => ({

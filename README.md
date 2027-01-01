@@ -122,6 +122,7 @@ public domain, and add it to a group in `photos.json`:
 | `words` | Words that fit, such as `cricket`. One with a `$` stands for a shared list |
 | `general` | `true` if naming the country is enough |
 | `tender` | `true` if it must not appear with a story about harm |
+| `never` | Words that rule it out. A green valley has no place in a story about snow |
 | `files` | The path after `commons/thumb/` in the picture's address, who made it, the licence |
 
 Words with a capital letter must match exactly. Others match in any case, one or many.

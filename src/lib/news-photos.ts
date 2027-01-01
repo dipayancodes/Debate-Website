@@ -30,7 +30,8 @@ function keyOf(digest: Digest): string {
   for (const { story } of allStories(digest)) {
     for (const letter of `${story.slug} ${story.reports.map(({ url }) => url).join(' ')}\n`) hash = Math.imul(hash ^ letter.codePointAt(0)!, 16777619);
   }
-  return `news-photos 1 ${digest.date} ${(hash >>> 0).toString(36)}`;
+  // The number goes up when photos are found in a new way, here and in report-photo.ts, so nothing old is used.
+  return `news-photos 2 ${digest.date} ${(hash >>> 0).toString(36)}`;
 }
 
 const running = new Map<string, { sheet: Sheet; done: Promise<unknown> }>();

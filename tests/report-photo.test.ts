@@ -165,6 +165,14 @@ test('the photo comes with its outlet and its report, and is asked for once', as
   assert.deepEqual(asked, ['https://one.example.com/robots.txt', url]);
 });
 
+test('the credit uses the name in the post, also for a photo found before the name was known', async () => {
+  const url = 'https://thirteen.example.com/news/a';
+  web({ [url]: head(image(PHOTO)) });
+  const named = (outlet: string) => reportPhoto({ title: 'Floods', reports: [{ outlet, url }] });
+  assert.equal((await named('thirteen.example.com')).photo?.outlet, 'thirteen.example.com');
+  assert.equal((await named('The Example')).photo?.outlet, 'The Example');
+});
+
 test('a report that robots.txt closes off is never opened', async () => {
   const url = 'https://two.example.com/news/a';
   const asked = web({ 'https://two.example.com/robots.txt': 'User-agent: *\nDisallow: /news/', [url]: head(image(PHOTO)) });

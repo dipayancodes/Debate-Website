@@ -403,5 +403,10 @@ export async function reportPhoto(story: Pick<Story, 'title' | 'reports'>): Prom
     },
     keepFor,
   );
-  return answer.photo && !isWelcome(answer.photo) ? { photo: null, settled: true } : answer;
+  const { photo } = answer;
+  if (!photo) return answer;
+  if (!isWelcome(photo)) return { photo: null, settled: true };
+  // The name is the one in the post, not the one that was remembered.
+  const outlet = story.reports.find(({ url }) => url === photo.report)?.outlet ?? photo.outlet;
+  return { ...answer, photo: { ...photo, outlet } };
 }

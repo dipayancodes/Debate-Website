@@ -5,6 +5,7 @@
    ignored rather than guessed at, and nothing here ever returns markup: every
    value is plain text or a checked http(s) address. */
 
+import { names } from '../../data/outlets.ts';
 import { parseLongDate, toIsoDay } from '../dates.ts';
 
 /** The parts of a Discord message this site looks at. */
@@ -262,7 +263,8 @@ function reportsIn(text: string): Report[] {
     const name = plain(before).replace(/^.*\bsources?\s*:\s*/i, '').replace(/^[\s\-#*]+/, '');
     // A whole sentence in front of an address is the story itself, not a name.
     const isName = name && name.length <= 40 && !/[.!?]\s*$/.test(name) && !/[.!?]\s+\p{Lu}\p{Ll}+\s\p{Ll}/u.test(name);
-    reports.push({ outlet: isName ? name : new URL(url).hostname.replace(/^www\./, ''), url });
+    const site = new URL(url).hostname.replace(/^www\./, '');
+    reports.push({ outlet: isName ? name : (names[site] ?? site), url });
   }
   return reports.slice(0, MOST_REPORTS);
 }

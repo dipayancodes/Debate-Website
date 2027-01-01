@@ -28,6 +28,8 @@ interface Group {
   general?: boolean;
   /** Cheerful or intimate. Never shown with a story about harm. */
   tender?: boolean;
+  /** Words that rule it out. A green valley has no place in a story about snow. */
+  never?: string[];
   /** Path on Wikimedia, photographer, licence, and the thumbnail's name if it has its own. */
   files: string[][];
 }
@@ -80,6 +82,7 @@ const places = new Map<string, string>();
 const groupsAt = new Map<string, number[]>();
 /** Names of several words, and phrases that do not mean what their words suggest, such as "think tank". */
 const phrases = new Set<string>();
+const ruledOut = new Map<number, RegExp>();
 let longest = 1;
 
 function put(map: Map<string, Term[]>, key: string, term: Term) {
@@ -104,6 +107,7 @@ groups.forEach((group, index) => {
     if (word in sharedWords) sharedWords[word].forEach((shared) => add(shared, 'shared'));
     else add(word, 'word');
   });
+  if (group.never) ruledOut.set(index, new RegExp(`\\b(?:${group.never.flatMap((word) => sharedWords[word] ?? word).join('|')})\\b`, 'i'));
 });
 for (const phrase of library.ignore) phrases.add(looseKey(tokens(phrase)));
 for (const [place, names] of Object.entries(placeNames)) for (const name of names) places.set(tokens(name).join(' '), place);
@@ -209,7 +213,7 @@ const HOME: Record<string, string[]> = {
   education: ['classroom', 'library', 'blackboard', 'students-uni', 'school', 'school2'],
   sport: [
     'stadium-seats', 'athletics', 'olympic', 'swimming', 'sailing', 'football', 'football2', 'football-ball', 'var', 'cricket',
-    'cricket-ball', 'tennis-ball', 'basketball', 'baseball', 'ice-hockey', 'golf', 'golf2', 'rugby', 'marathon', 'cycling', 'f1', 'motogp',
+    'cricket-ball', 'tennis-ball', 'basketball', 'baseball', 'ice-hockey', 'golf', 'rugby', 'marathon', 'cycling', 'f1', 'motogp',
     'boxing', 'darts', 'snooker', 'horse-racing', 'badminton', 'volleyball', 'table-tennis', 'surfing', 'field-hockey', 'skiing2', 'skiing3',
     'chess', 'american-football', 'metlife', 'old-trafford', 'etihad', 'anfield', 'emirates', 'spurs-stadium', 'stamford-bridge', 'wembley',
     'lords', 'wimbledon', 'allianz', 'san-siro', 'bernabeu', 'camp-nou', 'maracana', 'mcg', 'eden-gardens', 'newlands',
@@ -265,7 +269,8 @@ function scores(story: Subject, date: string): { group: number; score: number }[
   const { title, body } = withoutPeople(story);
   const titleTerms = termsIn(title);
   const bodyTerms = termsIn(body);
-  const isHarm = HARM.test(`${story.title} ${story.body}`);
+  const text = `${story.title} ${story.body}`;
+  const isHarm = HARM.test(text);
   const sport = story.section === 'sport';
 
   // The place in the headline counts most. The United States steps back when
@@ -283,7 +288,7 @@ function scores(story: Subject, date: string): { group: number; score: number }[
   const candidates = new Set([...titleTerms.keys(), ...bodyTerms.keys(), ...[...near.keys()].flatMap((place) => groupsAt.get(place) ?? [])]);
   candidates.forEach((index) => {
     const group = groups[index];
-    if (group.tender && isHarm) return;
+    if ((group.tender && isHarm) || ruledOut.get(index)?.test(text)) return;
     const inTitle = titleTerms.get(index) ?? NO_HITS;
     const inBody = bodyTerms.get(index) ?? NO_HITS;
     const nearness = group.place ? (near.get(group.place) ?? 0) : 0;
