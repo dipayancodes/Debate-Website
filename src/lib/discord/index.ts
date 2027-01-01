@@ -8,7 +8,7 @@ import { remember } from './cache.ts';
 import { toIsoDay } from '../dates.ts';
 import { dayOf, idAtStartOf, parseDigests, parseTopics, type Digest, type RawMessage, type Topic } from './parse.ts';
 
-export type { Digest, NewsSection, Story, Topic } from './parse.ts';
+export type { Digest, NewsSection, Report, Story, Topic } from './parse.ts';
 
 const MINUTE = 60;
 const TOPICS_WANTED = 14;

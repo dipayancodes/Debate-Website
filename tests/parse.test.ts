@@ -133,23 +133,28 @@ test('a story has its headline and its text', () => {
   assert.equal(story.slug, 'sample-council-publishes-plan-for-cheaper-youth-tickets');
 });
 
-test('no source and no address reaches the site, in any shape the channel has used', () => {
+test('the text never says where it was read, in any shape the channel has used', () => {
   const text = 'The council said the source: a cracked pipe, was found. Work starts on Monday.';
-  const endings = [
-    '',
-    '\nSource: Sample Herald <https://www.example.com/article/10985258>',
-    '\nSources: Sample Herald <https://www.example.com/a> \u00b7 The Example <http://example.org/b?c=d&e=f> \u00b7 Third <https://example.net/>',
-    '\n**Sources:** [Sample Herald](https://www.example.com/a), [The Example](<https://example.org/b>)',
-    '\n-# Source: Sample Herald https://www.example.com/a',
-    '\nhttps://www.example.com/a \u00b7 https://example.org/b',
-    '\n<https://www.example.com/a>',
-    '\n[Sample Herald](https://www.example.com/a) | [The Example](https://example.org/b)',
-    ' Source: Sample Herald <https://www.example.com/a>',
-    ' <https://www.example.com/a>',
+  const [herald, example, third] = ['https://www.example.com/a', 'https://example.org/b', 'https://example.net/c?d=1&e=2'];
+  // How a story ends, and the reports that are kept apart from its text for the photo's credit.
+  const endings: [string, [string, string][]][] = [
+    ['', []],
+    [`\nSource: Sample Herald <${herald}>`, [['Sample Herald', herald]]],
+    [`\nSources: Sample Herald <${herald}> \u00b7 The Example <${example}> \u00b7 Third <${third}>`, [['Sample Herald', herald], ['The Example', example], ['Third', third]]],
+    [`\n**Sources:** [Sample Herald](${herald}), [The Example](<${example}>)`, [['Sample Herald', herald], ['The Example', example]]],
+    [`\n-# Source: Sample Herald ${herald}`, [['Sample Herald', herald]]],
+    [`\n${herald} \u00b7 ${example}`, [['example.com', herald], ['example.org', example]]],
+    [`\n<${herald}>`, [['example.com', herald]]],
+    [`\n[Sample Herald](${herald}) | [The Example](${example})`, [['Sample Herald', herald], ['The Example', example]]],
+    [` Source: Sample Herald <${herald}>`, [['Sample Herald', herald]]],
+    [` <${herald}>`, [['example.com', herald]]],
+    [`\nSources: Sample Herald <${herald}> \u00b7 Sample Herald <${herald}>`, [['Sample Herald', herald]]],
   ];
-  for (const ending of endings) {
-    const section = parseNewsSection(automated(`# POLITICS AND GOVERNMENT\n\n## Council mends a pipe\n${text}${ending}`));
-    assert.deepEqual(section?.stories, [{ title: 'Council mends a pipe', slug: '', body: text }], JSON.stringify(ending));
+  for (const [ending, reports] of endings) {
+    const [story] = parseNewsSection(automated(`# POLITICS AND GOVERNMENT\n\n## Council mends a pipe\n${text}${ending}`))!.stories;
+    assert.equal(story.title, 'Council mends a pipe');
+    assert.equal(story.body, text, JSON.stringify(ending));
+    assert.deepEqual(story.reports.map(({ outlet, url }) => [outlet, url]), reports, JSON.stringify(ending));
   }
 });
 

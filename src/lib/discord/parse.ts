@@ -33,11 +33,19 @@ export interface Topic {
   category?: string;
 }
 
+/** A news report that a story is based on. */
+export interface Report {
+  outlet: string;
+  url: string;
+}
+
 export interface Story {
   title: string;
   /** Names the story's own page, once per day. */
   slug: string;
   body: string;
+  /** Where it was read. Pages use this for one thing: the photo that came with the report, and its credit. */
+  reports: Report[];
 }
 
 export interface NewsSection {
@@ -210,8 +218,9 @@ const sectionName = (heading: string) => {
 
 const DIGEST_HEADER = /\d+\s+stor(?:y|ies)\s+across\s+\d+\s+topics?/i;
 
-/* The site tells the story and leaves out where it was read: no outlet names
-   and no addresses. They sit on the last line of each story in the channel. */
+/* The text of a story never says where it was read: no outlet names and no
+   addresses. They sit on the last line of each story in the channel, and are
+   kept apart from the text for the photo's credit. */
 const SOURCES_LINE = /^[\s*_>#-]*sources?\s*:/i;
 const SOURCES_AT_END = /\s*\bsources?\s*:(?=[^.!?]*https?:\/\/).*$/is;
 const MARKDOWN_LINK = /\[[^\]]*\]\(<?https?:\/\/[^)\s>]+>?\)/g;
@@ -240,6 +249,24 @@ function storyText(lines: string[]): string {
   return /[\p{L}\p{N}]$/u.test(text) ? `${text}\u2026` : text;
 }
 
+const NAMED_LINK = /\[([^\]]*)\]\(<?(https?:\/\/[^)\s>]+)>?\)/g;
+const NAME_AND_ADDRESS = /([^\n<>\u00b7|,;]*)<?\b(https?:\/\/[^\s<>]+)>?/g;
+const MOST_REPORTS = 3;
+
+/** The reports named under a story, such as "Sources: The Example <address> \u00b7 Sample Herald <address>". */
+function reportsIn(text: string): Report[] {
+  const reports: Report[] = [];
+  for (const [, before, address] of text.replace(NAMED_LINK, '$1 <$2>').matchAll(NAME_AND_ADDRESS)) {
+    const url = safeUrl(address);
+    if (!url || reports.some((report) => report.url === url)) continue;
+    const name = plain(before).replace(/^.*\bsources?\s*:\s*/i, '').replace(/^[\s\-#*]+/, '');
+    // A whole sentence in front of an address is the story itself, not a name.
+    const isName = name && name.length <= 40 && !/[.!?]\s*$/.test(name) && !/[.!?]\s+\p{Lu}\p{Ll}+\s\p{Ll}/u.test(name);
+    reports.push({ outlet: isName ? name : new URL(url).hostname.replace(/^www\./, ''), url });
+  }
+  return reports.slice(0, MOST_REPORTS);
+}
+
 /** The opening message of a day's digest. Returns the day it covers. */
 export function parseDigestHeader(message: RawMessage): string | null {
   if (!isAutomatedPost(message)) return null;
@@ -260,7 +287,7 @@ export function parseNewsSection(message: RawMessage): NewsSection | null {
 
   for (const block of text.split(/^##\s+/m).slice(1)) {
     const [title = '', ...rest] = block.split('\n');
-    const story = { title: headline(title), slug: '', body: storyText(rest) };
+    const story = { title: headline(title), slug: '', body: storyText(rest), reports: reportsIn(rest.join('\n')) };
     if (story.title && story.body) stories.push(story);
   }
 

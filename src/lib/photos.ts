@@ -1,5 +1,6 @@
-/* The picture desk. Finds a photo for every story of a day among the free-to-use
-   photos listed in src/data/photos.json, by the places and things the story names.
+/* This site's own photo library, for stories whose news outlet has no photo to
+   show (see report-photo.ts). Finds one among the free-to-use photos listed in
+   src/data/photos.json, by the places and things the story names.
 
    These are file photos: they show the place or the subject, never the event, and
    the caption says what they are. Three rules keep them honest:
@@ -32,7 +33,6 @@ interface Group {
 }
 
 export interface Photo {
-  /** Its address on this site is /photos/<id>-<width>.jpg */
   id: string;
   shows: string;
   by: string;
@@ -381,6 +381,9 @@ export function photosFor(digest: Digest): Map<string, Photo> {
 
 /** The widths Wikimedia keeps ready. It refuses others. */
 export const WIDTHS = [330, 500, 960, 1280] as const;
+
+/** Where this site serves a photo. */
+export const addressOf = ({ id }: Photo, width: (typeof WIDTHS)[number]) => `/photos/${id}-${width}.jpg`;
 
 function find(id: string): string[] | undefined {
   const match = /^(.+)-(\d+)$/.exec(id);
